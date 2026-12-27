@@ -60,13 +60,16 @@ export async function loadGame(data, { figures, choices, others, animations = []
 export class Game {
   // think(...): promises the computer's move, see think.js. memory: { load(), save(value) }. leave(): goes back to
   // where the game has been chosen. showRules(): opens the page with the rules. told: how often each hint has come
-  // since the page was opened, and choices: whether one has heard what can be chosen. The game goes on with it.
+  // since the page was opened, and what is said only once: choices, about what can be chosen, and in Kalaha tag. The
+  // game goes on with it.
   constructor({ data, clock, sound, think, memory, leave, showRules, told = {} }) {
     Object.assign(this, { data, clock, sound, think, memory, goBack: leave, showRules, told });
     const { choice, results, match } = memory.load() || {};
     this.choice = { ...this.kind.choice, ...choice };
     this.results = results || { level: 1, games: 0 };
     this.match = match && !match.over ? { told: {}, ...match } : null;        // the first version kept no told
+    // A game whose level has been completed only goes on if its last move was taken back. It does so at the next level.
+    if (this.match && this.match.levelDone) this.match.level = this.choice.level;
     this.toolbar = new Toolbar(this, (button) => this.may(button), this.kind.toolbar);
     this.panel = null;
     this.held = null;            // what is being pressed: { target, on }
@@ -129,7 +132,8 @@ export class Game {
 
   get isExpert() { return this.match ? this.match.expert : this.choice.expert; }
 
-  // before: no game goes on. start: nobody has made a move. child, opponent: whose turn it is. two: two players.
+  // before: no game goes on. start: nobody has made a move yet, not even one that has been taken back. child, opponent:
+  // whose turn it is. two: two players.
   get stage() {
     const { match } = this;
     if (!this.isGoing) return 'before';
@@ -196,7 +200,9 @@ export class Game {
   start(two) {
     const { choice } = this, { level } = choice;
     // told: how often each hint has come in this game.
-    this.match = { ...choice, two, ...this.newMatch(), told: {}, moved: false, over: false, past: [], future: [] };
+    this.match = {
+      ...choice, two, ...this.newMatch(), told: {}, moved: false, over: false, levelDone: false, past: [], future: [],
+    };
     if (this.results.level !== level) this.results = { level, games: 0 };
     this.forget();
     this.enter(level);
@@ -205,11 +211,19 @@ export class Game {
     this.save();
   }
 
-  // Keeps the state before a move, so that the move can be taken back.
+  // Keeps the state before a move, so that the move can be taken back. What the computer does goes back together with
+  // the child's move before it. If it has begun, its first move goes back alone, and then it makes another one.
   remember() {
     const { match } = this;
-    match.past.push(this.stateOf(match));
+    if (this.stage === 'opponent' && match.past.length) return;
+    match.past.push(this.stateNow());
     match.future = [];
+  }
+
+  // What one can come back to. won: see countGame().
+  stateNow() {
+    const { match } = this, { over, won } = match;
+    return { ...this.stateOf(match), over, won };
   }
 
   tellWhoIsNext(priority = MOVE) {
@@ -217,28 +231,37 @@ export class Game {
     this.director.post(event, priority);
   }
 
-  // Counts a game against the computer. Returns whether that completes the level: the child has won two games in a row,
-  // or the last one and the one before the one before.
+  // Counts a game against the computer. won: whether the child has won it. Returns whether that completes the level:
+  // the child has won two games in a row, or the last one and the one before the one before. That happens only once in
+  // a game. If its end is taken back then, it doesn't matter any more how it ends.
   countGame(won) {
     const { match, results } = this;
+    match.won = won;
+    if (match.levelDone) return false;
     results.games = (results.games << 1 | (won ? 1 : 0)) & 0b111;
-    const isDone = (results.games === 0b011 || results.games === 0b101) && match.level < LEVELS.length;
-    if (isDone) {
+    match.levelDone = (results.games === 0b011 || results.games === 0b101) && match.level < LEVELS.length;
+    if (match.levelDone) {
       this.choice.level = match.level + 1;
       this.results = { level: match.level + 1, games: 0 };
     }
-    return isDone;
+    return match.levelDone;
   }
 
-  // Takes the last move back, together with what the computer has done after it, or plays it again.
+  // Takes the last move back, together with what the computer has done after it, or plays it again. One can do that at
+  // the end of a game, too. The game doesn't count then until it is over again. If the last move is played again, it
+  // does, but nobody says who has won.
   stepTo(from, to) {
-    const { match } = this, before = this.stateOf(match);
+    const { match } = this, before = this.stateNow(), counts = !match.two;
+    if (counts && match.over && !match.levelDone) this.results.games >>= 1;
     to.push(before);
-    Object.assign(match, from.pop());
+    // Earlier versions kept no over, because no game was over then. But they kept that nobody had moved.
+    Object.assign(match, { over: false }, from.pop(), { moved: true });
+    if (counts && match.over) this.countGame(match.won);
     this.director.hush();
     this.forget();
     this.show(before);
-    if (match.two) this.tellWhoIsNext();
+    const isNew = before.over || match.position.player !== before.position.player;
+    if (match.two && !match.over && isNew) this.tellWhoIsNext();
     this.save();
   }
 
@@ -292,6 +315,9 @@ export class Game {
     if (held && held.on) this.click(held.target);
   }
 
+  // The mouse moves while no button is down.
+  hover() {}
+
   cancel() {
     if (this.panel) this.panel.release();
     this.held = null;
@@ -320,8 +346,8 @@ export class Game {
     if (this.panel && this.panel.choice) return false;
     switch (button) {
       case 'video': return false;                    // the history videos aren't part of this version
-      case 'back': return this.isGoing && this.match.past.length > 0;
-      case 'forward': return this.isGoing && this.match.future.length > 0;
+      case 'back': return this.match !== null && this.match.past.length > 0;
+      case 'forward': return this.match !== null && this.match.future.length > 0;
       default: return true;
     }
   }

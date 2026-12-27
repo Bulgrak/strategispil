@@ -83,8 +83,9 @@ export function across([x1, y1], [x2, y2], side) {
   return hop([x1, y1], [x1, y1 + lift], [x2, y2 + lift], [x2, y2]);
 }
 
-// The same for experts: the stone lies where it is for another moment, and then it slides in.
-export function jump(from, to, target) { return [pause(from, MOMENT), ...slide(to, target, 0)]; }
+// The same for experts: the stone lies where it is for another moment, and then it slides in. from: null if it is in
+// the air. Then it slides in as soon as it has landed.
+export function jump(from, to, target) { return [...(from ? [pause(from, MOMENT)] : []), ...slide(to, target, 0)]; }
 
 // From place to place in straight lines.
 export function hop(start, ...places) {

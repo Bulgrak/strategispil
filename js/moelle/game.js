@@ -121,7 +121,8 @@ export class Moelle extends GameByHand {
     }
   }
 
-  letComputerPlay() { if (!this.isHeld) super.letComputerPlay(); }
+  // It also waits for a piece that goes to its place again.
+  letComputerPlay() { if (!this.isHeld && !this.board.isBusy) super.letComputerPlay(); }
 
   ask() { return this.think(this.match.position, this.match.level); }
 
@@ -135,14 +136,15 @@ export class Moelle extends GameByHand {
     return { position: newGame(this.choice.leap, CHILD), last: null, mills: [false, false], allPut: false };
   }
 
-  stateOf({ position, moved, last, mills, allPut }) { return { position, moved, last, mills, allPut }; }
+  // If a mill is taken back, everybody has heard of the first one all the same.
+  stateOf({ position, last, allPut }) { return { position, last, allPut }; }
 
   moves() { return this.isGoing ? moves(this.match.position) : []; }
 
   // choice: { from, to }, see rules.js. dropped: whether the piece is there already, because a finger has put it there.
   playMove(choice, dropped = false) {
-    const { match } = this, { position } = match, isChild = position.player === CHILD, move = play(position, choice);
-    if (isChild || match.two) this.remember();
+    const { match } = this, move = play(match.position, choice);
+    this.remember();
     match.moved = true;
     match.position = move.after;
     match.over = move.winner !== null;

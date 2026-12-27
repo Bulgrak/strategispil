@@ -73,6 +73,9 @@ export class Gomoku extends GameByHand {
 
   // --- the computer and the teacher
 
+  // It waits until a stone that has been put on the board again isn't lit any more.
+  letComputerPlay() { if (!this.board.isBusy) super.letComputerPlay(); }
+
   ask() { return this.think(this.match.position, this.match.level); }
 
   notBefore(since) { return since + PAUSE; }
@@ -92,12 +95,12 @@ export class Gomoku extends GameByHand {
 
   newMatch() { return { position: newGame(this.choice.size, CHILD) }; }
 
-  stateOf({ position, moved }) { return { position, moved }; }
+  stateOf({ position }) { return { position }; }
 
   playMove(place) {
     const { match } = this, isOpponent = !match.two && match.position.player === OPPONENT;
     const move = play(match.position, place);
-    if (!isOpponent) this.remember();
+    this.remember();
     match.moved = true;
     match.position = move.after;
     match.over = move.over;

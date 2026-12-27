@@ -4,7 +4,7 @@
 import { MOVE, TALK } from '../director.js';
 import { CHILD, Game, OPPONENT, hasGame, loadGame } from '../game.js';
 import { Board } from './board.js';
-import { COUNTER_ANIMATIONS, Counter, TAG } from './counter.js';
+import { COUNTER_ANIMATIONS, TAG } from './counter.js';
 import { CHOICES, SAVE } from './panel.js';
 import { HOLES, isStore, newGame, opposite, ownerOf, play, playAll, playable, totals } from './rules.js';
 import { BOARD_TABLES, FIGURES, sceneOf } from './scenes.js';
@@ -38,6 +38,8 @@ const WAITS = {
 
 const THINKING = { beginner: 900, expert: 400 };      // ms that the computer thinks at least, so that one can follow
 const NEAR = 10;                                      // how far beside a hole a click still counts
+const REST = 500;                                     // after so many ms, a finger on a hole only counts its stones
+const ABOUT_THE_TAG = 22030;                          // what one hears when the display is opened for the first time
 
 const KALAHA = {
   choice: { level: 1, each: 3, expert: false },
@@ -53,11 +55,8 @@ export const loadKalaha = (data) => loadGame(data, KALAHA);
 export class Kalaha extends Game {
   get kind() { return KALAHA; }
 
-  prepare() { this.counter = new Counter(this); }
-
   makeBoard(scene) {
     return new Board(this, scene, {
-      counter: this.counter,
       expert: () => this.isExpert,
       playable: () => (this.isGoing ? playable(this.match.position) : []),
       pointTo: (button, ms) => this.toolbar.pointTo(button, ms),
@@ -72,7 +71,7 @@ export class Kalaha extends Game {
     if (!match) { board.gather(this.choice.each); return; }
     const isBack = match.future.includes(before), [earlier, later] = isBack ? [match, before] : [before, match];
     const moves = before && playAll(earlier.position, later.made || [], later.position.stones);
-    if (!moves) board.show(match.position.stones, match.each);
+    if (!moves) board.show(match.position.stones, match.each, match.over);
     else if (isBack) board.takeBack(moves);
     else board.makeAgain(moves);
   }
@@ -105,21 +104,20 @@ export class Kalaha extends Game {
 
   // made: the holes that have been played since the last state that one can go back to. (Games that were saved by the
   // first versions don't have it. In those, all stones are where they belong at once when a move is taken back.)
+  // captured, bonus: whether everybody has heard of the child's first capture, and its first other turn.
   newMatch() {
     return {
       position: newGame(this.choice.each, CHILD), made: [], inARow: 0, again: false, captured: false, bonus: false,
     };
   }
 
-  stateOf({ position, made, moved, inARow, again, captured, bonus }) {
-    return { position, made, moved, inARow, again, captured, bonus };
-  }
+  // If the first capture is taken back, everybody has heard of it all the same.
+  stateOf({ position, made, inARow, again }) { return { position, made, inARow, again }; }
 
   playMove(hole) {
     const { match } = this, { position } = match, isChild = position.player === CHILD, move = play(position, hole);
-    const isOwn = isChild || match.two;
-    if (isOwn) this.remember();
-    match.made = [...(isOwn ? [] : match.made || []), hole];
+    this.remember();
+    match.made = [...(isChild || match.two ? [] : match.made || []), hole];
     match.inARow = match.again ? match.inARow + 1 : 1;
     match.again = move.again;
     match.moved = true;
@@ -170,27 +168,70 @@ export class Kalaha extends Game {
 
   // --- fingers, mouse and keys
 
+  press(x, y, slack = 0) {
+    super.press(x, y, slack);
+    this.follow(x, y, slack);
+    const { held } = this;
+    if (!held) return;
+    held.since = this.clock.now;
+    if (!this.mayPlay(held.target.name)) this.justCount();
+  }
+
+  move(x, y) {
+    super.move(x, y);
+    const { held } = this;
+    this.follow(x, y, held ? held.slack : 0);
+    if (held && !held.on) this.justCount();
+  }
+
+  hover(x, y) { this.follow(x, y, 0); }
+
+  tick(ms) {
+    super.tick(ms);
+    const { held, clock } = this;
+    if (held && clock.now - held.since >= REST) this.justCount();
+  }
+
+  // The display on the right shows how many stones are where the mouse is, or where a finger was last.
+  follow(x, y, slack) {
+    if (this.panel) return;
+    const { board } = this, { kind, name } = this.targetAt(x, y, slack);
+    board.counter.place = kind === 'place' && (slack || board.at(x, y) !== null) ? name : null;
+  }
+
+  // The mouse can point to a hole without a click, but a finger can't. So while the display is open, a finger on a hole
+  // or a store only counts, and nothing happens when it is lifted. Just a quick tap still plays a hole.
+  justCount() {
+    const { held, board: { counter } } = this, { target: { kind, name }, slack } = held;
+    if (!slack || !counter.follows || this.isAtDoor || kind !== 'place' || name === null) return;
+    Object.assign(held, { target: {}, on: false });
+    this.showPressed();
+  }
+
   showPressed() {
     super.showPressed();
     const { kind, name } = this.held && this.held.on ? this.held.target : {};
     this.board.pressed = kind === 'place' && this.mayPlay(name) ? name : null;
   }
 
-  targetOnBoard(x, y) {
-    const { counter, board } = this;
-    if (counter.covers(x, y)) return { kind: 'counter' };
+  targetOnBoard(x, y, slack) {
+    const { board } = this;
+    if (board.counter.covers(x, y)) return { kind: 'counter' };
     const place = board.at(x, y);
     if (place !== null) return { kind: 'place', name: place };
     const figure = this.figureAt(x, y);
     if (figure) return { kind: 'figure', name: figure };
-    return { kind: 'place', name: board.at(x, y, NEAR) };       // null: beside all of them
+    const near = board.at(x, y, NEAR);                          // null: beside all of them
+    if (near === null && board.counter.covers(x, y, slack)) return { kind: 'counter' };
+    return { kind: 'place', name: near };
   }
 
   // Whether the mouse pointer should show that a click does something.
   invites(x, y) {
     if (this.panel) return this.panel.invites(x, y);
     const { kind, name } = this.targetAt(x, y);
-    return kind === 'button' || kind === 'counter' || kind === 'figure' || (kind === 'place' && this.mayPlay(name));
+    return kind === 'button' || kind === 'figure' || (kind === 'counter' && !this.board.counter.totals)
+      || (kind === 'place' && this.mayPlay(name));
   }
 
   // Nobody can make a move before everything on the board is where it belongs, or when the game has been saved.
@@ -201,7 +242,7 @@ export class Kalaha extends Game {
 
   click(target) {
     const { board, director } = this, { kind, name } = target;
-    if (kind === 'counter' && !this.isAtDoor) { this.counter.toggle(); return; }
+    if (kind === 'counter' && !this.isAtDoor) { this.clickCounter(); return; }
     // While a move is taken back or made again, a click ends that, and one beside everything does nothing else.
     if (board.isReplaying && (kind === 'place' || kind === 'figure')) {
       director.hush();
@@ -211,10 +252,22 @@ export class Kalaha extends Game {
     super.click(target);
   }
 
+  // Everybody is quiet then, and all stones are in their place. But the teacher still has her look at the last move.
+  clickCounter() {
+    const { board, told, sound } = this, { counter } = board;
+    this.director.hush();
+    board.finish();
+    counter.toggle();
+    if (!counter.follows || told.tag) return;
+    told.tag = 1;                                              // the first time since the page was opened
+    sound.play(ABOUT_THE_TAG);
+  }
+
   // place: a hole, a store, or null.
   clickPlace(place) {
     const { stage } = this;
-    if (this.mayPlay(place)) { this.playMove(place); return; }
+    // Whatever somebody still says or shows, the move begins at once.
+    if (this.mayPlay(place)) { this.director.hush(); this.playMove(place); return; }
     if (place !== null) this.unseen = null;        // after that, the teacher says nothing about the last move
     // While somebody talks and the computer waits for its turn, a click only ends the talk.
     if (stage === 'opponent' && !this.director.idle) { this.director.hush(); return; }

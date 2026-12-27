@@ -307,8 +307,9 @@ canvas.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointermove', (event) => {
   if (page.state !== 'playing' || !event.isPrimary) return;
   const { x, y } = screen.place(event);
-  if (event.buttons) page.game.move(x, y);
-  else canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
+  if (event.buttons) { page.game.move(x, y); return; }
+  page.game.hover(x, y);
+  canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
 });
 canvas.addEventListener('pointerup', (event) => {
   if (page.state !== 'playing' || !event.isPrimary) return;

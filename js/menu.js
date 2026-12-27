@@ -70,6 +70,7 @@ export class Menu {
 
   // What a game can do besides.
   begin() {}
+  hover() {}
   tick() {}
   playByKey() {}
   closePanel() {}
