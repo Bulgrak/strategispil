@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <title>Mølle, Go-Moku og Kalaha – Strategispil fra hele Verden</title>
+  <!-- For the search on claude.ai, where the page can be published as an artifact. -->
+  <meta name="claude:search" content="A web version of the three board games on the Danish CD-ROM Strategispil fra hele Verden (Strategy Games of the World, 1996): Mølle (Nine Men's Morris, Mill), Go-Moku (Gomoku, Five in a Row) and Kalaha (Mancala). The player adds an image of their own CD once, then plays with a finger or the mouse, against the computer or for two, on ten levels. A seagull, a monkey and a hyena give hints. A woman in a village, a Viking on his ship, a samurai, a geisha, a dragon and a boy on the savannah are among the opponents. The page is in Danish and has nothing from the CD in it.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder og lyde fra din egen cd.">
+  <meta name="theme-color" content="#140c06">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Strategispil">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/tab.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- data-when: in which states of the page something is shown. See main.js. -->
+  <div id="space"><canvas id="picture" data-when="ready playing" role="img" aria-label="Menu" hidden></canvas></div>
+
+  <main id="start" data-when="opening cd copying ready">
+    <div class="slab">
+      <header>
+        <img src="icons/icon.svg" alt="" width="72" height="72">
+        <h1>Strategispil</h1>
+        <p>fra hele Verden</p>
+      </header>
+      <div>
+        <div data-when="cd" hidden>
+          <p>Spil Mølle, Go-Moku og Kalaha med billeder og lyde fra din egen cd. Vælg en kopi af cd'en (en
+            .iso-fil), eller filen <b>TOUCAN.ELF</b> i cd'ens mappe <b>DATA</b>.
+            <span id="once">Det skal kun gøres én gang, og filen bliver på din enhed.</span></p>
+          <p class="tip" id="install" hidden></p>
+          <label class="button">Vælg fil<input type="file" id="file"></label>
+        </div>
+        <div data-when="copying" hidden>
+          <p>Kopierer spillenes data til enheden …</p>
+          <progress id="progress" max="1" value="0" aria-label="Kopierer"></progress>
+        </div>
+        <div data-when="ready" hidden>
+          <button class="button" id="play">Spil</button>
+          <p class="upright">Hold telefonen på tværs, så bliver spillet større.</p>
+          <p class="links">
+            <button id="choose" hidden>Vælg et andet spil</button>
+            <button id="fullscreen" hidden>Fuld skærm</button>
+            <button id="remove">Fjern cd'ens data</button>
+          </p>
+        </div>
+        <p id="problem" role="alert"></p>
+        <p class="small" data-when="cd ready" hidden>Et hobbyprojekt uden forbindelse til Edmark, som udgav spillene i
+          1996.</p>
+        <p id="sizes" hidden></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- data-game: what is only shown in one of the games. -->
+  <dialog id="rules" class="slab" aria-labelledby="rules-title">
+    <h2 id="rules-title">Sådan spiller du</h2>
+    <div data-game="moelle">
+      <p>Det gælder om at få tre af dine brikker på stribe langs en streg. Det er en <b>mølle</b>, og for hver mølle
+        tager du en brik fra modstanderen.</p>
+      <ul>
+        <li>Først sætter I på skift en brik på et frit punkt, til I har sat ni hver. Tryk på punktet, eller træk en brik
+          derhen.</li>
+        <li>Så flytter I på skift en brik langs en streg til det næste punkt, hvis det er frit. Tryk på brikken og
+          derefter på punktet, eller træk den.</li>
+        <li>Når du får en mølle, trykker du på den brik, du vil tage. Brikker i en mølle er <b>beskyttet</b>, medmindre
+          alle modstanderens brikker er det.</li>
+        <li>Du vinder, når modstanderen kun har to brikker tilbage, eller ikke kan flytte nogen af dem.</li>
+      </ul>
+      <p>Er spring tilladt, må den, der kun har tre brikker tilbage, flytte dem til et hvilket som helst frit punkt.</p>
+      <p>Ligger punkterne for tæt til din finger? Lad den blive på brættet et øjeblik, så kommer der et
+        forstørrelsesglas.</p>
+    </div>
+    <div data-game="gomoku">
+      <p>Det gælder om at få fem af dine sten på stribe: vandret, lodret eller skråt.</p>
+      <ul>
+        <li>I sætter på skift en sten i et frit felt. Tryk på feltet. Du kan også trykke et andet sted på brættet og
+          trække stenen derhen, før du slipper.</li>
+        <li>Stenene bliver liggende, til spillet er slut. Ingen kan tage dem.</li>
+        <li>Den, der først har <b>fem på stribe</b>, har vundet. Flere end fem tæller også.</li>
+        <li>Er brættet fuldt, uden at det er lykkedes for nogen, er spillet uafgjort.</li>
+      </ul>
+      <p>Hold øje med rækker på tre, som er frie i begge ender. Bliver de til fire, kan de ikke stoppes mere.</p>
+      <p>Ligger felterne for tæt til din finger? Lad den blive på brættet et øjeblik, så kommer der et
+        forstørrelsesglas. Det kommer også, hvis du trykker midt imellem to felter. Tryk så på det rigtige i
+        glasset.</p>
+    </div>
+    <div data-game="kalaha">
+      <p>Det gælder om at samle flest sten i dit store hul. Det er det til højre. Du har også de seks små huller
+        forneden.</p>
+      <ul>
+        <li>Når det er din tur, trykker du på et af dine små huller. Stenene bliver lagt én for én i de næste huller,
+          mod uret. Dit eget store hul får også en, men modstanderens bliver sprunget over.</li>
+        <li>Ender den sidste sten i dit store hul, får du <b>en tur til</b>.</li>
+        <li>Ender den i et af dine egne huller, som var tomt, <b>fanger</b> du stenene i hullet overfor. De kommer over
+          i dit store hul sammen med den sidste sten.</li>
+        <li>Spillet er slut, når en af jer ikke har flere sten i sine små huller. Den anden får de sten, der ligger
+          tilbage i hans egne.</li>
+      </ul>
+    </div>
+    <p>Vinder du to gange i træk, eller to ud af tre, kommer du til næste niveau.</p>
+    <h3>Knapperne</h3>
+    <dl>
+      <dt>Hånden</dt><dd>Tilbage til menuen. Et spil, du er i gang med, kan gemmes.</dd>
+      <dt>◄ og ►</dt><dd>Tag et træk tilbage, eller spil det igen.</dd>
+      <dt>Løberen</dt><dd>Et nyt spil. Her vælger du også niveau og
+        <span data-game="moelle">om spring er tilladt</span><span data-game="gomoku">hvor stort brættet er</span><span
+          data-game="kalaha">antal sten</span>.</dd>
+      <dt data-game="kalaha">Tæller</dt><dd data-game="kalaha">Viser, hvor mange sten der er i de store huller.</dd>
+    </dl>
+    <h3>Figurerne</h3>
+    <p data-game="moelle">Mågen er din lærer. Tryk på den, når det er din tur, så giver den dig et råd, hvis den har et.
+      Nogle gange gør den selv opmærksom på det ved at løfte en vinge. En ekspert får ingen råd.</p>
+    <p data-game="gomoku">Aben er din lærer. Tryk på den, når det er din tur, så giver den dig et råd, hvis den har et.
+      Nogle gange gør den selv opmærksom på det: Den vinker, slår armene ud, eller håret rejser sig på den. En ekspert
+      får ingen råd.</p>
+    <p data-game="kalaha">Hyænen er din lærer. Tryk på den, når det er din tur, så giver den dig et råd, hvis den har
+      et. Nogle gange gør den selv opmærksom på det: Den slår armene ud, hopper eller holder sig for øjnene. En ekspert
+      får ingen råd.</p>
+    <p>Den anden er din modstander. Skal den begynde? Tryk på den før dit første træk.</p>
+    <form method="dialog"><button class="button">Spil videre</button></form>
+  </dialog>
+
+  <dialog id="sure" class="slab" aria-labelledby="sure-title">
+    <h2 id="sure-title">Fjern cd'ens data?</h2>
+    <p>De fylder cirka 50 MB på enheden. Næste gang du vil spille, skal du vælge filen igen. Gemte spil bliver
+      ikke slettet.</p>
+    <form method="dialog">
+      <button class="button" value="keep">Behold</button>
+      <button class="button" value="remove">Fjern</button>
+    </form>
+  </dialog>
+</body>
+</html>

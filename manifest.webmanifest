@@ -1,0 +1,16 @@
+{
+  "name": "Strategispil fra hele Verden",
+  "short_name": "Strategispil",
+  "description": "Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder og lyde fra din egen cd.",
+  "lang": "da",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#140c06",
+  "theme_color": "#140c06",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

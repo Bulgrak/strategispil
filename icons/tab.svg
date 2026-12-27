@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="cheek" x1=".1" y1="0" x2="1" y2=".62"><stop offset="0" stop-color="#f08a2c"/><stop offset=".45" stop-color="#ffb648"/><stop offset="1" stop-color="#ffe59c"/></linearGradient>
+    <linearGradient id="cheektab" x1="0" y1=".5" x2="1" y2=".35"><stop offset="0" stop-color="#7a3114"/><stop offset=".55" stop-color="#a04a1d"/><stop offset="1" stop-color="#c0682a"/></linearGradient>
+    <linearGradient id="cloth" x1="0" y1=".6" x2="1" y2="0"><stop offset="0" stop-color="#d2391f"/><stop offset="1" stop-color="#ff7446"/></linearGradient>
+    <linearGradient id="clothdim" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4f0d12"/><stop offset="1" stop-color="#9c2317"/></linearGradient>
+    <linearGradient id="brow" x2="0" y2="1"><stop offset="0" stop-color="#fff2c6"/><stop offset=".45" stop-color="#ffe7a6"/><stop offset="1" stop-color="#fff6d8"/></linearGradient>
+    <linearGradient id="browdim" x1="0" y1=".2" x2="1" y2=".75"><stop offset="0" stop-color="#e09244"/><stop offset=".5" stop-color="#b5602a"/><stop offset=".72" stop-color="#83381a"/><stop offset="1" stop-color="#6d2b14"/></linearGradient>
+    <linearGradient id="rim" x2="1" y2=".12"><stop offset="0" stop-color="#b4487c"/><stop offset=".34" stop-color="#c2606f"/><stop offset=".56" stop-color="#ffd0a0"/><stop offset=".7" stop-color="#fff6da"/></linearGradient>
+    <radialGradient id="glowtab" cx=".62" cy=".5" r=".7"><stop offset="0" stop-color="#b0467f"/><stop offset=".35" stop-color="#8a3a86"/><stop offset=".7" stop-color="#4f2880"/><stop offset="1" stop-color="#241b5a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#glowtab)"/>
+  <g transform="translate(67 -13) scale(1.09)">
+  <clipPath id="face"><path d="M15 0C21.5 0 26.6 5 28.4 13.5C30 21 30 30 27.6 37.5C26 42.5 22.8 48 19.6 48C16.4 48 11.6 41.5 8 34.5C4 27 1.6 19.5 1.8 12.5C2 5 7.5 0 15 0Z"/></clipPath>
+  <clipPath id="cap"><path d="M0 -1H32V10.4C22 4.6 6 6.6 0 11.6Z"/></clipPath>
+  <clipPath id="shady"><path d="M14.6 -1C15.4 5 16.7 11.5 18.2 17.5L21.2 34C20.6 38 20 44 19.8 49L0 49V-1Z"/></clipPath>
+  <clipPath id="sunny"><path d="M14.6 -1C15.4 5 16.7 11.5 18.2 17.5L21.2 34C20.6 38 20 44 19.8 49L32 49V-1Z"/></clipPath>
+  <g transform="translate(36 36) scale(9.17)">
+    <path d="M15 0C21.5 0 26.6 5 28.4 13.5C30 21 30 30 27.6 37.5C26 42.5 22.8 48 19.6 48C16.4 48 11.6 41.5 8 34.5C4 27 1.6 19.5 1.8 12.5C2 5 7.5 0 15 0Z" fill="#2b0b0c" transform="translate(-.9 .5)"/>
+    <g clip-path="url(#face)">
+      <path d="M14.6 -1C15.4 5 16.7 11.5 18.2 17.5L21.2 34C20.6 38 20 44 19.8 49L0 49V-1Z" fill="url(#cheektab)"/><path d="M14.6 -1C15.4 5 16.7 11.5 18.2 17.5L21.2 34C20.6 38 20 44 19.8 49L32 49V-1Z" fill="url(#cheek)"/>
+      <g clip-path="url(#shady)"><path d="M0 -1H32V10.4C22 4.6 6 6.6 0 11.6Z" fill="url(#clothdim)"/><path d="M2.5 4.91l2.8 5.7h-5.6ZM6.7 3.36l2.8 5.7h-5.6ZM10.9 2.46l2.8 5.7h-5.6ZM15.1 2.2l2.8 5.7h-5.6ZM19.3 2.59l2.8 5.7h-5.6ZM23.5 3.62l2.8 5.7h-5.6ZM27.7 5.3l2.8 5.7h-5.6Z" fill="#c8702e" clip-path="url(#cap)"/><path d="M0 11.6C6 6.6 22 4.6 31 10.4" fill="none" stroke="#d58a3a" stroke-width="1.5"/></g>
+      <g clip-path="url(#sunny)"><path d="M0 -1H32V10.4C22 4.6 6 6.6 0 11.6Z" fill="url(#cloth)"/><path d="M2.5 4.91l2.8 5.7h-5.6ZM6.7 3.36l2.8 5.7h-5.6ZM10.9 2.46l2.8 5.7h-5.6ZM15.1 2.2l2.8 5.7h-5.6ZM19.3 2.59l2.8 5.7h-5.6ZM23.5 3.62l2.8 5.7h-5.6ZM27.7 5.3l2.8 5.7h-5.6Z" fill="#ffd884" clip-path="url(#cap)"/><path d="M0 11.6C6 6.6 22 4.6 31 10.4" fill="none" stroke="#fff0bf" stroke-width="1.5"/></g>
+      <path d="M17.4 20C16.4 25 15.6 29 15.4 33C16.6 35.4 19.6 35.6 21.2 34.2L18.4 19.6Z" fill="#2b0b0c" fill-opacity=".62"/>
+      <path d="M4.7 23.5C7.4 18.9 13.4 17.8 17.4 20.4L17.8 22.9C14.2 25.6 8.6 26.1 4.7 23.5Z" fill="#1c070a" transform="translate(10.7 21.6) scale(1 1.15) translate(-10.7 -21.6)"/>
+      <path d="M28.5 21.3C26.6 18.2 22.6 17.6 19.4 20L20.1 22.6C23 23.9 26.4 23.6 28.5 21.3Z" fill="#1c070a" transform="translate(24.3 20.9) scale(1 1.15) translate(-24.3 -20.9)"/>
+      <path d="M1.7 23.4C4.4 15.6 12.8 13.6 18.2 17.5L21.3 35.2C19.8 35.4 18.5 34.8 18.3 33.4L16.9 19.4C12.6 16.6 5.6 17.6 1.7 23.4Z" fill="url(#browdim)"/>
+      <path d="M29.7 20.4C27 15.2 21.8 14.4 18.2 17.5L21.3 35.2C22.8 35.1 23.6 34.2 23.3 32.6L19.8 19.3C22.6 16.7 26.8 17 29.7 20.4Z" fill="url(#brow)"/>
+      <path d="M16 39.8C16.4 37.4 23.4 36.8 24 39.2C24.2 42 16.4 42.8 16 39.8Z" fill="#8a3f18" transform="translate(20 40.5) scale(1.35 1.35) translate(-20 -39.8)"/>
+      <path d="M17.2 39.8C18 38.7 22 38.3 22.9 39.3C22.2 40.8 18.2 41.2 17.2 39.8Z" fill="#1c0708" transform="translate(20 40.4) scale(1.35 1.5) translate(-20 -39.7)"/>
+    </g>
+    <path d="M15 0C21.5 0 26.6 5 28.4 13.5C30 21 30 30 27.6 37.5C26 42.5 22.8 48 19.6 48C16.4 48 11.6 41.5 8 34.5C4 27 1.6 19.5 1.8 12.5C2 5 7.5 0 15 0Z" fill="none" stroke="url(#rim)" stroke-width=".48"/>
+  </g>
+  </g>
+</svg>
