@@ -20,7 +20,7 @@
   <!-- data-when: in which states of the page something is shown. See main.js. -->
   <div id="space"><canvas id="picture" data-when="ready playing" role="img" aria-label="Menu" hidden></canvas></div>
 
-  <main id="start" data-when="opening cd copying ready">
+  <main id="start" data-when="opening cd copying ready ended">
     <div class="slab">
       <header>
         <img src="icons/icon.svg" alt="" width="72" height="72">
@@ -47,6 +47,11 @@
             <button id="fullscreen" hidden>Fuld skærm</button>
             <button id="remove">Fjern cd'ens data</button>
           </p>
+        </div>
+        <div data-when="ended" hidden>
+          <h2>Tak for denne gang!</h2>
+          <p>Du kan lukke spillet nu.</p>
+          <button class="button" id="again">Spil igen</button>
         </div>
         <p id="problem" role="alert"></p>
         <p class="small" data-when="cd ready" hidden>Et hobbyprojekt uden forbindelse til Edmark, som udgav spillene i

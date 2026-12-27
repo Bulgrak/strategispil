@@ -57,6 +57,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--dark);
 #start .slab { display: grid; gap: 1rem; margin: auto; width: min(100%, 27rem); text-align: center; }
 #start img { border-radius: 16px; box-shadow: 0 2px 8px rgb(0 0 0 / 45%); }
 #start header p { margin: .125rem 0 0; font-weight: 600; }
+#start h2 { margin: 0; font-size: 1.25rem; }
+#start h2 + p { margin: .125rem 0 1rem; }
 
 /* On a phone held sideways, the name goes to the left, so that the button can be seen without scrolling. */
 @media (max-height: 30rem) and (min-width: 34rem) {

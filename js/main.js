@@ -55,7 +55,7 @@ export const page = { data: null, stage: null, sound: null, game: null, loads: {
 
 // --- the start page
 
-// state: opening, cd (the player has to choose a file), copying, ready or playing.
+// state: opening, cd (the player has to choose a file), copying, ready, playing, or ended (by the hand in the menu).
 function show(state, problem = '') {
   page.state = state;
   for (const part of document.querySelectorAll('[data-when]')) {
@@ -115,9 +115,22 @@ async function openStart(problem) {
 function openMenu() {
   page.game = new Menu({
     choose: (name) => openGame(name).then(() => page.game.begin()).catch(giveUp),
-    leave: () => openStart().catch(giveUp),
+    leave: () => end().catch(giveUp),
   });
   canvas.setAttribute('aria-label', 'Menu');
+}
+
+// The hand in the menu. In the original, the program is gone at once. A browser lets a page close its window only if
+// that has shown nothing else before: one from the home screen of an Android phone, for example, or a tab that a link
+// has opened, but not one where somebody has typed the address. Then the page can only say that the game is over.
+// On the home screen of an iPhone, it doesn't even try: nobody says what would become of it there.
+async function end() {
+  page.sound.pause();
+  if (!framed && !navigator.standalone) window.close();
+  // That takes a moment, and an app that shows the page may do nothing at all.
+  if (window.closed) await new Promise((resolve) => setTimeout(resolve, 1000));
+  if (document.fullscreenElement) document.exitFullscreen().catch(console.error);
+  show('ended');
 }
 
 async function openGame(name) {
@@ -137,12 +150,17 @@ function giveUp(error) {
   show('cd', TEXTS.unreadable);
 }
 
+// The browser may refuse it. On an iPhone, a page that wanted to be closed, and is still there, doesn't get it any
+// more. So it is taken at once.
+let storage = null;
+try { storage = localStorage; } catch (error) { console.error(error); }
+
 function recall(name) {
-  try { return JSON.parse(localStorage.getItem('strategispil.' + name)); } catch { return null; }
+  try { return JSON.parse(storage.getItem('strategispil.' + name)); } catch { return null; }
 }
 
 function keep(name, value) {
-  try { localStorage.setItem('strategispil.' + name, JSON.stringify(value)); } catch (error) { console.error(error); }
+  try { storage?.setItem('strategispil.' + name, JSON.stringify(value)); } catch (error) { console.error(error); }
 }
 
 // The choice is only forgotten when the next one begins, so that the same file can be chosen again. Before that, a
@@ -238,7 +256,7 @@ document.querySelector('#start img').addEventListener('click', () => { telling =
 // --- the game
 
 element('play').addEventListener('click', play);
-element('choose').addEventListener('click', () => { openMenu(); play(); });
+for (const id of ['choose', 'again']) element(id).addEventListener('click', () => { openMenu(); play(); });
 
 function play() {
   page.sound.start();
@@ -273,6 +291,7 @@ rules.addEventListener('close', () => page.sound.go());
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { raise(); screen.redraw(); }       // a phone may have dropped the picture in the background
+  if (!document.hidden && page.state === 'ended') openStart().catch(giveUp);   // whoever comes back wants to play
   if (page.state !== 'playing') return;
   if (document.hidden) page.sound.pause(); else if (!rules.open) page.sound.go();
 });

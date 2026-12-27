@@ -20,11 +20,11 @@ export async function loadMenu(data) {
 }
 
 export class Menu {
-  // choose(name): opens a game. leave(): goes back to the start page.
+  // choose(name): opens a game. leave(): ends the program, as far as a page can.
   constructor({ choose, leave }) {
-    Object.assign(this, { open: choose, goBack: leave });
+    Object.assign(this, { open: choose, end: leave });
     this.held = null;        // what is being pressed: { name, on }
-    this.chosen = null;      // the game that will be there in a moment
+    this.chosen = null;      // what will happen in a moment: the game that opens, or leave
   }
 
   get background() { return BACKGROUND; }
@@ -64,9 +64,8 @@ export class Menu {
   cancel() { this.held = null; }
 
   choose(name) {
-    if (name === 'leave') { this.goBack(); return; }
     this.chosen = name;
-    this.open(name);
+    if (name === 'leave') this.end(); else this.open(name);
   }
 
   // What a game can do besides.
