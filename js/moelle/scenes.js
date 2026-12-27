@@ -8,6 +8,7 @@ export function sceneOf(level) { return SCENES[level <= 5 ? 0 : level <= 8 ? 1 :
 
 const around = ([x, y], spread) => [x - spread + below(2 * spread + 1), y - spread + below(2 * spread + 1)];
 
+// figures: from back to front, and how far off the places in their animations they are.
 // places: the middle of each place, in the order of the rules (rules.js). piles: where a player's i-th piece lies
 // before it is on the board. In the village, those of player 1 are in a barrel. pieces: which kind they are, see
 // pieces.js. noises: sounds in the background, and after how many seconds at least and at most they come again.
@@ -15,7 +16,7 @@ export const SCENES = [
   {
     name: 'village',
     background: 15000,
-    figures: [{ kind: 'seagull', shift: [-5, 105] }, { kind: 'woman', shift: [0, 0] }],
+    figures: [{ kind: 'woman', shift: [0, 0] }, { kind: 'seagull', shift: [-5, 105] }],
     opponent: 'woman', teacher: 'seagull',
     pieces: 'shells',
     noises: [[15008, 60, 120], [15009, 70, 140], [15010, 80, 160]],

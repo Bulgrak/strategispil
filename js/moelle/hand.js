@@ -12,7 +12,6 @@ import { isOn } from './board.js';
 import { PLACES } from './rules.js';
 
 const REACH = 28;            // how far beside a place or a piece a click still counts, in pixels of the picture
-const ON_IT = 12;            // so near, it counts even if one of the figures is there, too
 // How far the mouse has to move until a piece follows it, and a finger, which depends on how far off it may be (slack).
 const DRAG = 5, DRAG_OF_FINGER = 0.8;
 
@@ -37,10 +36,11 @@ export class Hand {
   // Whether the glass waits for a tap, and this is one.
   waitsAt(point) { return this.lens !== null && !this.finger && this.lens.covers(point); }
 
-  // Whether a click there is for the board, even if one of the figures is there, too.
+  // Whether a click there is for the board, even if one of the figures is there, too. The mouse means what one sees,
+  // such as the Viking's arm on a piece. But a finger that is near something that can be used means that.
   hits(point, slack) {
-    const near = this.near(point);
-    return near[0].away <= ON_IT || near.some(({ good, away }) => good && away <= slack);
+    return this.game.board.covers(point)
+      || (slack > 0 && this.near(point).some(({ good, away }) => good && away <= slack));
   }
 
   // Whether the mouse pointer should show that a click there does something.

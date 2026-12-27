@@ -2,7 +2,7 @@
 // move goes. The board shows it when its turn has come (see director.js), so it can be a little behind.
 
 import { Performer } from '../performer.js';
-import { centred } from '../stage.js';
+import { centred, covers } from '../stage.js';
 import { distance, pause, placeOn } from '../ways.js';
 import { KINDS } from './pieces.js';
 import { PIECES } from './rules.js';
@@ -46,10 +46,11 @@ export class Board extends Performer {
     Object.assign(this, { data, sound, scene, expert, movable, takeable, next, pointTo });
     this.kind = KINDS[scene.pieces];
     // From back to front. at: a place, PILE or AWAY. home, spot: the points where it lies in the pile, and where it
-    // lies now; null if it can't be seen there. step, since: what it is doing. shines: it stays lit.
+    // lies now; null if it can't be seen there. step, since: what it is doing. shines: it stays lit. isInFront:
+    // whether it is in front of the figures, too.
     this.pieces = [0, 1].flatMap((player) => Array.from({ length: PIECES }, (_, number) => {
       const home = scene.piles[player] && scene.piles[player](number);
-      return { player, number, at: PILE, home, spot: home, step: null, since: 0, shines: false };
+      return { player, number, at: PILE, home, spot: home, step: null, since: 0, shines: false, isInFront: false };
     }));
     this.glows = [];                   // places that light up: { place, since }
     this.barrelLit = false;
@@ -82,7 +83,7 @@ export class Board extends Performer {
           isOn(end) && isOn(piece.at) ? distance(this.spotOf(end), this.spotOf(piece.at)) : Infinity);
         const end = ends.reduce((best, other) => (far(other) < far(best) ? other : best));
         remove(ends, end);
-        this.send(piece, end);
+        this.send(piece, end, { flash: true });
       }
     }
   }
@@ -160,34 +161,45 @@ export class Board extends Performer {
     this.dim();
   }
 
-  // Lets a piece go to a place, to its pile, or away. flash: whether experts, for whom it jumps, see it light up.
+  // Lets a piece go to a place, to its pile, or away. flash: whether experts, for whom it jumps, see it light up: where
+  // it comes to on the board, or what it leaves.
   send(piece, end, { byFigure = false, flash = false } = {}) {
     const { kind } = this, look = kind.looks[piece.player], captured = piece.at === AWAY;
+    const isLast = this.pileOf(piece.player).length === 1;
     const spot = end === AWAY ? null : end === PILE ? piece.home : this.spotOf(end);
     let steps = [];
     if (end === AWAY && !piece.spot) {
       // A game that was saved goes on, and the shell is still in the barrel. Nobody sees it leave.
     } else if (!this.expert()) {
       steps = end === AWAY ? kind.away(look, piece) : end === PILE ? kind.toPile(look, piece, spot)
-        : kind.toBoard(look, piece, spot, { captured, byFigure });
-    } else if (flash) steps = [{ ...pause(spot || piece.spot, FLASH), pictures: [look.lit], every: Infinity }];
+        : kind.toBoard(look, piece, spot, { captured, byFigure, isLast });
+    } else if (flash) {
+      const where = isOn(end) ? spot : piece.spot;
+      if (where) steps = [{ ...pause(where, FLASH), pictures: [look.lit], every: Infinity }];
+    }
     this.raise(piece);
     Object.assign(piece, { at: end, spot });
-    this.run(piece, steps);
+    this.run(piece, steps, end === PILE);
   }
 
-  // A piece that moves is in front of the others, and stays there.
-  raise(piece) { remove(this.pieces, piece); this.pieces.push(piece); }
+  // A piece that moves is in front of the others and of the figures. As soon as it lies on the board, it is behind all
+  // of them: the Viking has his arm on it. Only one that has gone back to its pile stays in front.
+  raise(piece) { remove(this.pieces, piece); this.pieces.push(piece); piece.isInFront = true; }
 
-  // Lets a piece do one step after another.
-  run(piece, [step, ...others]) {
+  lower(piece) { remove(this.pieces, piece); this.pieces.unshift(piece); piece.isInFront = false; }
+
+  // Lets a piece do one step after another. staysInFront: also afterwards.
+  run(piece, [step, ...others], staysInFront = false) {
     piece.step = step || null;
-    if (!step) return;
+    if (!step) {
+      if (!staysInFront) this.lower(piece);
+      return;
+    }
     const { sound, again } = step, noise = sound && !this.silent ? this.sound.play(sound, { again }) : null;
     piece.since = this.clock.now;
     this.last(step.ms, (cut) => {
       if (noise && (again || cut)) noise.stop();
-      this.run(piece, cut ? [] : others);
+      this.run(piece, cut ? [] : others, staysInFront);
     });
   }
 
@@ -204,32 +216,43 @@ export class Board extends Performer {
   putDown(place) {
     const { piece } = this.held;
     this.held = null;
-    if (place !== null) {
-      this.raise(piece);
-      Object.assign(piece, { at: place, spot: this.spotOf(place) });
-    }
+    if (place !== null) Object.assign(piece, { at: place, spot: this.spotOf(place) });
+    if (isOn(piece.at)) this.lower(piece); else this.raise(piece);
     this.sound.play(this.kind.putDown);
   }
 
   // --- what it looks like
 
-  // Everything is in front of the figures.
-  back() { return []; }
+  // The part that lies behind the figures.
+  back() { return this.piecesThatAre(false); }
 
+  // Lights on places without a piece are in front of all that, and a piece that is being dragged in front of them.
   front() {
-    const { held, clock: { now } } = this, parts = this.barrel();
-    for (const { place, since } of this.glows) {
-      parts.push([GLOWS[Math.min(GLOWS.length - 1, Math.floor((now - since) / GROWING))], this.spotOf(place)]);
-    }
-    for (const place of this.marked) if (isOn(place)) parts.push([GLOWS[GLOWS.length - 1], this.spotOf(place)]);
-    for (const piece of this.pieces) {
-      if ((piece.spot || piece.step) && !(held && held.piece === piece)) parts.push(this.draw(piece));
-    }
-    if (held) parts.push([this.kind.looks[held.piece.player].still, held.spot]);
-    return parts.map((part) => (Array.isArray(part) ? centred(this.data, ...part) : part));
+    const { held, clock: { now } } = this, above = this.glows.map(({ place, since }) => (
+      [GLOWS[Math.min(GLOWS.length - 1, Math.floor((now - since) / GROWING))], this.spotOf(place)]));
+    for (const place of this.marked) if (isOn(place)) above.push([GLOWS[GLOWS.length - 1], this.spotOf(place)]);
+    if (held) above.push([this.kind.looks[held.piece.player].still, held.spot]);
+    return [...this.barrel(), ...this.piecesThatAre(true), ...above.map((one) => centred(this.data, ...one))];
   }
 
-  // The picture of a piece, and where its middle is.
+  // Those in front of the figures, or those behind them. The one that is being dragged isn't among them.
+  piecesThatAre(inFront) {
+    const { held } = this, isSeen = (piece) => (piece.spot || piece.step) && !(held && held.piece === piece);
+    return this.pieces.filter((piece) => piece.isInFront === inFront && isSeen(piece))
+      .map((piece) => this.partOf(piece));
+  }
+
+  // Whether something of the board is in front of the figures at a point of the picture.
+  covers([x, y]) { return this.front().some((part) => covers(this.data, part, x, y)); }
+
+  // All pictures of a piece have their upper left corner where the one at rest has it, also larger and smaller ones. So
+  // a coin that turns over staggers a little, as it does in the original.
+  partOf(piece) {
+    const [picture, spot] = this.draw(piece);
+    return { ...centred(this.data, this.kind.looks[piece.player].still, spot), picture };
+  }
+
+  // The picture of a piece, and where it is: the middle that it has when it is at rest.
   draw(piece) {
     const { step, since, player, spot, shines } = piece, look = this.kind.looks[player], { now } = this.clock;
     const isLit = piece === this.chosen || this.marked.includes(piece);

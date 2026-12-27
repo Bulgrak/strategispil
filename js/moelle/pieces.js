@@ -14,15 +14,17 @@ const thrownHigh = (from, to, speed) => thrown(from, to, distance(from, to) / 2,
 // Each kind has
 //   looks           for each player: { still, lit, ... }, and bright if it isn't as lit when it stays lit
 //   putDown         the sound when a finger puts one down
-//   toBoard(look, piece, to, { captured, byFigure }), toPile(look, piece, to), away(look, piece)
+//   toBoard(look, piece, to, { captured, byFigure, isLast }), toPile(look, piece, to), away(look, piece)
 //                   the steps to a place of the board, back to the pile, and off the board when it is captured
 //   light(look, spot, ms, stays)
 //                   the steps when it lights up for so long, or to stay so afterwards
 // piece: { player, spot }. spot is where it is, or null if it can't be seen: it is in the barrel, or it was captured
-// and comes back because a move is taken back. byFigure: the opponent behind the board makes the move.
+// and comes back because a move is taken back. byFigure: the opponent behind the board makes the move. isLast: it is
+// the last one of its pile. All places are those of the middle that a piece has when it is at rest.
 
-// The woman puts her shells down at the edge of the board. When she doesn't, they jump there out of the barrel.
-const EDGE = [168, 289], BARREL = [40, 395];
+// The woman puts her shells down at the edge of the board. When she doesn't, they jump there out of the barrel, the
+// last one from another place in it.
+const EDGE = [188, 302], BARREL = [40, 395], FIRST_ONES = [35, 400], LAST_ONE = [58, 406];
 
 export const shells = {
   looks: [
@@ -31,10 +33,12 @@ export const shells = {
   ],
   putDown: 15012,
 
-  toBoard(look, { player, spot }, to, { captured, byFigure }) {
+  toBoard(look, { player, spot }, to, { captured, byFigure, isLast }) {
     const there = [walk(look, spot || EDGE, to), noise(to, look.still, 15012)];
     if (captured) there[0] = walk(look, [player === 0 ? 400 + below(110) : 235 + below(20), 200], to);
-    else if (!spot && !byFigure) there.unshift({ ...jump(look, [15, 387], EDGE, 5), sound: 15011 });
+    else if (!spot && !byFigure) {
+      there.unshift({ ...jump(look, isLast ? LAST_ONE : FIRST_ONES, EDGE, 5), sound: 15011 });
+    }
     return there;
   },
 
@@ -47,7 +51,7 @@ export const shells = {
 
   away(look, { player, spot }) {
     const x = player === 0 ? 400 + below(110) : 235 + below(20), aside = player === 0 ? 45 - below(30) : below(30) - 45;
-    const from = [x, 232], fall = thrown(from, [x + aside, 220], 100 + below(10), 10);
+    const from = [x, 232], fall = thrown(from, [x + aside, 233], 100 + below(10), 10);
     return [walk(look, spot, from), { ...fall, pictures: look.walking, every: 100, sound: 15013 }];
   },
 
@@ -71,9 +75,9 @@ export const coins = {
   toPile(look, piece, to) { return this.toBoard(look, piece, to); },
 
   away(look, { spot }) {
-    const x = 430 + below(60), from = [x, 140], to = [x > spot[0] ? x + 60 : x - 60, 65];
+    const x = 430 + below(60), from = [x, 140], to = [x > spot[0] ? x + 60 : x - 60, 73];
     const fall = { ...turn(look, from, to), ...thrown(from, to, 60 + below(10), 4), sound: 15036 };
-    return [fly(look, spot, from), fall, noise(to, look.still, 15007)];
+    return [fly(look, spot, from), noise(from, look.still, 15026), fall, noise(to, look.still, 15007)];
   },
 
   light: ({ lit }, spot, ms) => [show(spot, ms, [lit])],
