@@ -98,7 +98,8 @@ const sparks = {
 
 export const KINDS = { flowers, butterflies, sparks };
 
-// A stone that lights up; one that comes in a game for experts; and the light on a place without a stone.
+// A stone that lights up; one that comes in a game for experts, or when a move is made again; and the light on a place
+// without a stone.
 export const shine = ({ lit }, spot) => [still(spot, lit, LIGHT)];
 export const flash = ({ lit }, spot) => [still(spot, lit, FLASH)];
 export const glow = (spot, size) => (

@@ -77,10 +77,11 @@ export class Moelle extends GameByHand {
 
   makeTeacher(level) { return new Teacher(this.data, level, this.told); }
 
-  // The board as it is now. Before a game, all pieces are in their piles. slowly: one can see them go there.
-  show(slowly = false) {
+  // The board as it is now. Before a game, all pieces are in their piles. before: see ../game.js. One can see how they
+  // go there then.
+  show(before = null) {
     const position = this.match ? this.match.position : newGame();
-    if (slowly) this.board.goTo(position); else this.board.show(position);
+    if (before) this.board.goTo(position); else this.board.show(position);
   }
 
   forget() {

@@ -10,8 +10,9 @@ const NOISES = [[22008, 60, 150], [22009, 40, 160], [22010, 50, 120], [22011, 10
 // figures: from back to front, and how far off the places in their animations they are.
 // places: the holes and stores, in the order of the rules (rules.js). A hole: the corners of its rectangle (left,
 // top, right, bottom). A store: the two ends of the line along which its stones lie. Then for both the point that
-// stones fly to. stones: the picture of the first kind of stone, and the grid on which they lie in a hole. light:
-// what lies under the stones of a store that lights up.
+// stones fly to. stones: the picture of the first kind of stone, and the grid on which they lie in a hole. sorts:
+// whether stones that come to a place together with others get in line there: the lower one lies, the further in front
+// it is. light: what lies under the stones of a store that lights up.
 export const SCENES = [
   {
     name: 'savannah',
@@ -19,6 +20,7 @@ export const SCENES = [
     figures: [{ kind: 'boy', shift: [0, 0] }, { kind: 'hyena', shift: [0, -32] }],
     opponent: 'boy', teacher: 'hyena',
     stones: { few: { picture: 22004, grid: [15, 10] }, many: { picture: 22010, grid: [12, 8] } },
+    sorts: true,
     light: { 6: [22079, 553, 262], 13: [22089, 0, 266] },
     noises: NOISES,
     places: [
@@ -36,6 +38,7 @@ export const SCENES = [
     figures: [{ kind: 'hyena', shift: [0, 0] }, { kind: 'villager', shift: [0, 0] }],
     opponent: 'villager', teacher: 'hyena',
     stones: { few: { picture: 22016, grid: [12, 8] }, many: { picture: 22022, grid: [10, 6] } },
+    sorts: true,
     light: { 6: [22099, 554, 299], 13: [22109, 55, 296] },
     noises: NOISES,
     places: [
@@ -57,6 +60,7 @@ export const SCENES = [
     ],
     opponent: 'animal', teacher: 'helper',
     stones: { few: { picture: 22028, grid: [12, 12] }, many: { picture: 22034, grid: [10, 10] } },
+    sorts: false,
     light: { 6: [22119, 562, 243], 13: [22129, 9, 238] },
     noises: [],
     places: [

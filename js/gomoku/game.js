@@ -61,8 +61,10 @@ export class Gomoku extends GameByHand {
 
   makeTeacher(level) { return new Teacher(this.data, level, this.told); }
 
-  // The board as it is now.
-  show() { this.board.show(this.match ? this.match.position : newGame(this.scene.size)); }
+  // The board as it is now. before: see ../game.js. Stones that come back when a move is made again are lit then.
+  show(before = null) {
+    this.board.show(this.match ? this.match.position : newGame(this.scene.size), before !== null);
+  }
 
   forget() {
     super.forget();

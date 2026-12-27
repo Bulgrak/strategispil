@@ -51,6 +51,17 @@ export function play(position, hole) {
   };
 }
 
+// Plays these holes one after another. Returns the moves, or null if they don't lead to these stones.
+export function playAll(position, holes, stones) {
+  const moves = [];
+  for (const hole of holes) {
+    if (!playable(position).includes(hole)) return null;
+    moves.push(play(position, hole));
+    position = moves[moves.length - 1].after;
+  }
+  return position.stones.join() === stones.join() ? moves : null;
+}
+
 export function emptySide(stones, player) { return HOLES[player].every((hole) => stones[hole] === 0); }
 
 // The stones of both players. Those left in the holes at the end belong to the player on whose side they are.

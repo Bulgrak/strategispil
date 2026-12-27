@@ -3,11 +3,12 @@
 
 import { below } from '../chance.js';
 import { gently, pause, straight } from '../ways.js';
-import { STORES, ownerOf } from './rules.js';
+import { STORES, isStore, ownerOf } from './rules.js';
 
 const SPEED = 3;                       // ms per pixel
 const LIFT = 50;                       // how far the stones leave the holes
 const RIGHT = 550, LEFT = 140;         // where they start to turn
+const MOMENT = 30;                     // ms that an expert's stone still lies there before it goes with others
 const HOLES = 6, ROUND = 13;           // holes on a side, and places on the way round (without the other's store)
 
 // Part of a circle: 0 degrees is below its middle, 90 right of it, 180 above, 270 left.
@@ -74,6 +75,16 @@ export function slide([x, y], target, wait) {
   const outside = [x + aside, y + down];
   return [pause(outside, wait), ...hop(outside, [x, y])];
 }
+
+// The way of a stone that doesn't fly alone: when a move is taken back or made again, and before a game. side: the
+// place that says where it goes first: down for the holes of player 0, up for the others and the stores.
+export function across([x1, y1], [x2, y2], side) {
+  const lift = !isStore(side) && ownerOf(side) === 0 ? LIFT : -LIFT;
+  return hop([x1, y1], [x1, y1 + lift], [x2, y2 + lift], [x2, y2]);
+}
+
+// The same for experts: the stone lies where it is for another moment, and then it slides in.
+export function jump(from, to, target) { return [pause(from, MOMENT), ...slide(to, target, 0)]; }
 
 // From place to place in straight lines.
 export function hop(start, ...places) {

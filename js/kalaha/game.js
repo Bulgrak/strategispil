@@ -6,7 +6,7 @@ import { CHILD, Game, OPPONENT, hasGame, loadGame } from '../game.js';
 import { Board } from './board.js';
 import { COUNTER_ANIMATIONS, Counter, TAG } from './counter.js';
 import { CHOICES, SAVE } from './panel.js';
-import { HOLES, isStore, newGame, opposite, ownerOf, play, playable, totals } from './rules.js';
+import { HOLES, isStore, newGame, opposite, ownerOf, play, playAll, playable, totals } from './rules.js';
 import { BOARD_TABLES, FIGURES, sceneOf } from './scenes.js';
 import { Teacher } from './teacher.js';
 
@@ -66,10 +66,15 @@ export class Kalaha extends Game {
 
   makeTeacher(level) { return new Teacher(this.data, level, this.told); }
 
-  // The board as it is now. Before a game, all stones are in the stores.
-  show() {
-    if (this.match) this.board.show(this.match.position.stones, this.match.each);
-    else this.board.gather(this.choice.each);
+  // The board as it is now. Before a game, all stones are in the stores. before: see ../game.js. The stones fly then.
+  show(before = null) {
+    const { board, match } = this;
+    if (!match) { board.gather(this.choice.each); return; }
+    const isBack = match.future.includes(before), [earlier, later] = isBack ? [match, before] : [before, match];
+    const moves = before && playAll(earlier.position, later.made || [], later.position.stones);
+    if (!moves) board.show(match.position.stones, match.each);
+    else if (isBack) board.takeBack(moves);
+    else board.makeAgain(moves);
   }
 
   forget() {
@@ -83,6 +88,9 @@ export class Kalaha extends Game {
 
   notBefore(since) { return since + (this.match.expert ? THINKING.expert : THINKING.beginner); }
 
+  // It waits until all stones are where they belong, if a move has been made again.
+  letComputerPlay() { if (!this.board.isReplaying) super.letComputerPlay(); }
+
   // When a move has passed the turn to the other player, and all is quiet, the teacher has a look at it, once: at the
   // child's move, or at what the child could do now. If she has something to say, she makes a sign, and says it when she
   // is clicked. She doesn't at the start, before another turn of the same player, or when a move has been taken back.
@@ -95,17 +103,23 @@ export class Kalaha extends Game {
 
   // --- the game
 
+  // made: the holes that have been played since the last state that one can go back to. (Games that were saved by the
+  // first versions don't have it. In those, all stones are where they belong at once when a move is taken back.)
   newMatch() {
-    return { position: newGame(this.choice.each, CHILD), inARow: 0, again: false, captured: false, bonus: false };
+    return {
+      position: newGame(this.choice.each, CHILD), made: [], inARow: 0, again: false, captured: false, bonus: false,
+    };
   }
 
-  stateOf({ position, moved, inARow, again, captured, bonus }) {
-    return { position, moved, inARow, again, captured, bonus };
+  stateOf({ position, made, moved, inARow, again, captured, bonus }) {
+    return { position, made, moved, inARow, again, captured, bonus };
   }
 
   playMove(hole) {
     const { match } = this, { position } = match, isChild = position.player === CHILD, move = play(position, hole);
-    if (isChild || match.two) this.remember();
+    const isOwn = isChild || match.two;
+    if (isOwn) this.remember();
+    match.made = [...(isOwn ? [] : match.made || []), hole];
     match.inARow = match.again ? match.inARow + 1 : 1;
     match.again = move.again;
     match.moved = true;
@@ -186,7 +200,15 @@ export class Kalaha extends Game {
   }
 
   click(target) {
-    if (target.kind === 'counter' && !this.isAtDoor) this.counter.toggle(); else super.click(target);
+    const { board, director } = this, { kind, name } = target;
+    if (kind === 'counter' && !this.isAtDoor) { this.counter.toggle(); return; }
+    // While a move is taken back or made again, a click ends that, and one beside everything does nothing else.
+    if (board.isReplaying && (kind === 'place' || kind === 'figure')) {
+      director.hush();
+      board.finish();
+      if (name === null) return;
+    }
+    super.click(target);
   }
 
   // place: a hole, a store, or null.
@@ -205,6 +227,6 @@ export class Kalaha extends Game {
     if (this.panel || !this.isGoing) return;
     const { player } = this.match.position, holes = HOLES[player];
     const hole = holes[player === CHILD ? number - 1 : holes.length - number];
-    if (this.mayPlay(hole)) this.playMove(hole);
+    if (this.mayPlay(hole)) this.click({ kind: 'place', name: hole });
   }
 }

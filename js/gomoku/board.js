@@ -35,13 +35,15 @@ export class Board extends Performer {
     this.held = null;                  // a stone that is about to be put on the board: { player, spot }
   }
 
-  // Shows a position at once.
-  show({ places }) {
+  // Shows a position at once. isLit: whether stones that weren't there before are lit for a moment.
+  show({ places }, isLit = false) {
     this.finish();
     places.forEach((player, place) => {
       const there = this.stones.get(place);
       if (player === null) this.stones.delete(place);
-      else if (!there || there.player !== player) this.set(place, player);
+      if (player === null || (there && there.player === player)) return;
+      const stone = this.set(place, player);
+      if (isLit) this.run(stone, flash(stone.look, stone.spot));
     });
   }
 

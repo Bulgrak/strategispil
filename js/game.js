@@ -53,8 +53,10 @@ export async function loadGame(data, { figures, choices, others, animations = []
 //   waits: if nothing happens for a while, somebody says something: { stage: [[ms, event], ...] }, by the time since
 //     the last touch. The last one comes again and again, after waitAgain ms.
 //   toolbar, choices, save: what the toolbar and the panels look like
-// Besides, these methods: makeBoard(scene), makeTeacher(level) (see hints.js), newMatch(), show(slowly),
-// stateOf(match), ask(), notBefore(since), playMove(move), targetOnBoard(x, y, slack) and clickPlace(name).
+// Besides, these methods: makeBoard(scene), makeTeacher(level) (see hints.js), newMatch(), show(before),
+// stateOf(match), ask(), notBefore(since), playMove(move), targetOnBoard(x, y, slack) and clickPlace(name). show() lets
+// the board show the match. before: the state that it shows until now, if a move is taken back or made again. One may
+// see that, but the board has to agree with the match at once. Without it, everything is where it belongs.
 export class Game {
   // think(...): promises the computer's move, see think.js. memory: { load(), save(value) }. leave(): goes back to
   // where the game has been chosen. showRules(): opens the page with the rules. told: how often each hint has come
@@ -230,12 +232,12 @@ export class Game {
 
   // Takes the last move back, together with what the computer has done after it, or plays it again.
   stepTo(from, to) {
-    const { match } = this;
-    to.push(this.stateOf(match));
+    const { match } = this, before = this.stateOf(match);
+    to.push(before);
     Object.assign(match, from.pop());
     this.director.hush();
     this.forget();
-    this.show(true);
+    this.show(before);
     if (match.two) this.tellWhoIsNext();
     this.save();
   }
