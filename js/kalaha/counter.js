@@ -29,10 +29,12 @@ export class Counter {
   get follows() { return this.isWanted && !this.totals; }
 
   // Whether the display on the right stands open. While it still opens, or closes already, it doesn't.
-  get isOpen() {
-    const { isOpen, since } = this.displays[RIGHT];
-    return isOpen && this.clock.now - since >= lengthOf(this.framesOf(RIGHT));
-  }
+  get isOpen() { return this.displays[RIGHT].isOpen && !this.turns(RIGHT); }
+
+  // Whether a display is just opening or closing.
+  turns(side) { return this.clock.now - this.displays[side].since < lengthOf(this.framesOf(side)); }
+
+  get isMoving() { return this.turns(RIGHT) || this.turns(LEFT); }
 
   // A click on the tag. It changes nothing at the end of a game.
   toggle() {

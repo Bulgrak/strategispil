@@ -25,6 +25,8 @@ const CLICKS_ON_FIGURES = { opponent: 48, teacher: 49 };       // before a game
 
 const WAIT = 40000;            // ms: when nothing has happened for so long, somebody says something, and then again
 const BREAK = 180000;          // ms: when nobody has touched anything for so long, everything stands still
+// ms: how often one looks at the game if nothing is due, while the computer thinks, and otherwise. See rest below.
+const OFTEN = 100, SELDOM = 1000;
 
 // Another click on the same spot within so many ms is the second half of a double click. spot: how many pixels it may
 // be off, besides what a finger may be off.
@@ -55,22 +57,45 @@ export async function loadGame(data, { figures, choices, others, animations = []
 // A game has to say what it is made of: kind, with
 //   choice: what is chosen before anybody has chosen anything, { level, expert, ... }
 //   sceneOf(level, choice), figures: see scenes.js of each game
+//   others, animations: what it needs besides those of its figures, see loadGame()
 //   board, boardTables: the first digits of the board's behaviours, and the first of its tables (one for each level)
 //   events: like EVENTS above
 //   waits: if nothing happens for a while, somebody says something: { stage: [event, ...] }. The last one comes again
 //     and again.
 //   toolbar, choices, save: what the toolbar and the panels look like
-// Besides, these methods: makeBoard(scene), makeTeacher(level) (see hints.js), newMatch(), show(before),
-// stateOf(match), ask(), notBefore(since), playMove(move), targetOnBoard(x, y, slack) and clickPlace(name). show() lets
-// the board show the match. before: the state that it shows until now, if a move is taken back or made again. One may
-// see that, but the board has to agree with the match at once. Without it, everything is where it belongs.
+//
+// Besides, these methods:
+//   makeBoard(scene): the board. The director lets it do things (see director.js). back() and front() are the parts of
+//     its picture behind the figures and in front of them. isBusy: something is on its way there, and the computer
+//     waits for that. isMoving: at any moment, there may be something new to see.
+//   makeTeacher(level): see hints.js
+//   show(before): lets the board show the match. before: the state that it shows until now, if a move is taken back or
+//     made again. One may see that, but the board has to agree with the match at once. Without it, everything is where
+//     it belongs.
+//   ask(), notBefore(since): promises the computer's move, and tells when it may be made if everything has been quiet
+//     since then. playMove(move) makes a move, no matter whose.
+//   targetOnBoard(x, y, slack): what is there, { kind, name }. If that is a 'place', a click on it calls
+//     clickPlace(name). invites(x, y): whether the pointer of the mouse should show that one can click there.
+//   newMatch(), stateOf(match): what the game adds to a match, and to the states that one can go back to
+//
+// What is kept for the next time, { choice, results, match }:
+//   choice: what has been chosen last. results: { level, games }, how the last games have ended, see countGame()
+//   match: null, or the game that goes on, with all that has been chosen for it, and
+//     two: whether it is one for two players. told: how often each hint has come in it
+//     moved: whether anybody has made a move. over, won: whether it is over, and whether the child has won it
+//     levelDone: whether that has completed the level
+//     past, future: the states that one can go back to, and those after that, see stateNow()
+//     position: see rules.js of each game. The rest is described at newMatch()
+// Another version of the page may go on with that, a newer one or, at the first address, an older one. So whatever is
+// in there keeps its meaning. What is new may be missing (such as made in Kalaha). If that isn't enough, it takes
+// another name (see memory.js).
 export class Game {
-  // think(...): promises the computer's move, see think.js. memory: { load(), save(value) }. leave(): goes back to
-  // where the game has been chosen. showRules(): opens the page with the rules. told: how often each hint has come
-  // since the page was opened, and what is said only once: choices, about what can be chosen, and in Kalaha tag. The
-  // game goes on with it.
-  constructor({ data, clock, sound, think, memory, leave, showRules, told = {} }) {
-    Object.assign(this, { data, clock, sound, think, memory, goBack: leave, showRules, told });
+  // computer: ask(...) promises its move, and stop() calls that off, see think.js. memory: { load(), save(value) }.
+  // leave(): goes back to where the game has been chosen. showRules(): opens the page with the rules. told: how often
+  // each hint has come since the page was opened, and what is said only once: choices, about what can be chosen, and in
+  // Kalaha tag. The game goes on with it.
+  constructor({ data, clock, sound, computer, memory, leave, showRules, told = {} }) {
+    Object.assign(this, { data, clock, sound, computer, memory, goBack: leave, showRules, told });
     const { choice, results, match } = memory.load() || {};
     this.choice = { ...this.kind.choice, ...choice };
     this.results = results || { level: 1, games: 0 };
@@ -175,6 +200,21 @@ export class Game {
     if (!this.panel && !this.isAsleep) this.habits.tick(this.time, () => this.isQuiet);
   }
 
+  // In how many ms one has to look again (see loop.js), because something is due then, and nothing will change until
+  // then. 0: in the next frame. Infinity: when somebody touches something. So whatever comes with time has to be a
+  // timer of the clock, or in this list. If something is missing there, loop.test.mjs finds out.
+  get rest() {
+    const { clock: { now, next }, director, habits, thought, waits } = this;
+    if (this.panel || this.isAsleep) return Infinity;
+    if (this.held || this.board.isMoving || director.hasNews) return 0;
+    const times = [director.next, now + habits.next - this.time, waits.since + WAIT, this.touched + BREAK];
+    if (thought && thought.since !== null) times.push(this.notBefore(thought.since));
+    if (this.isAtDoor) times.push(...[...this.figures.values()].map(({ speaksUntil }) => speaksUntil));
+    // What is late waits for something else.
+    const most = thought && thought.move === null ? OFTEN : SELDOM;
+    return Math.min(most, next - now, ...times.filter((at) => at > now).map((at) => at - now));
+  }
+
   // What comes when nobody has anything to say any more.
   goOn() {
     const { director } = this;
@@ -196,10 +236,11 @@ export class Game {
   letComputerPlay() {
     const { clock } = this;
     if (!this.thought) {
-      const thought = this.thought = { since: null, move: null };
-      this.ask().then((move) => { thought.move = move; });
+      const thought = this.thought = { since: null, move: null, error: null };
+      this.ask().then((move) => { thought.move = move; }, (error) => { thought.error = error; });
     }
     const { thought } = this;
+    if (thought.error) throw thought.error;
     if (thought.since === null) thought.since = clock.now;
     if (thought.move !== null && clock.now >= this.notBefore(thought.since)) this.playMove(thought.move);
   }
@@ -239,6 +280,7 @@ export class Game {
   // Everything that belongs to the position on the board.
   forget() {
     this.thought = null;           // of the computer
+    this.computer.stop();
     this.lastClick = null;
     this.waitAnew();
   }
@@ -330,7 +372,7 @@ export class Game {
   tellHint(hint) {
     if (!hint) return;
     const { event, first, second } = hint, { teacher, match: { told } } = this;
-    this.director.post(event, TALK, { first, second, counted: () => teacher.has(event, told) });
+    this.director.post(event, TALK, { first, second, counted: () => { teacher.has(event, told); this.save(); } });
   }
 
   save() {
@@ -338,18 +380,24 @@ export class Game {
     this.memory.save({ choice, results, match });
   }
 
-  // Goes back, and nothing is heard of the game any more.
+  // Goes back to where the game has been chosen.
   leave() {
     this.stop();
-    this.sound.silence();
+    this.close();
     this.goBack();
+  }
+
+  // Nothing is heard of the game any more, wherever it was. The page can take it away like that at any time.
+  close() {
+    this.computer.stop();
+    this.sound.silence();
   }
 
   // --- fingers, mouse and keys
 
   // A finger or the mouse button goes down at a point of the picture, moves, and goes up again. What counts is where
-  // it goes down, and that it is still there when it goes up. slack: how far off a finger may be, in pixels of the
-  // picture. The mouse is exact.
+  // it goes down, and that it is still there when it goes up. Only figures don't wait for that, see answer().
+  // slack: how far off a finger may be, in pixels of the picture. The mouse is exact.
   press(x, y, slack = 0) {
     this.wake();
     if (this.panel) {
@@ -360,6 +408,13 @@ export class Game {
     const on = !this.isSecondHalf(x, y, slack);
     this.held = { target: on ? this.targetAt(x, y, slack) : {}, on, slack };
     this.showPressed();
+  }
+
+  // A figure answers as soon as it is pressed. After that, everything goes on, even if the button is still down.
+  answer() {
+    const { target } = this.held;
+    this.held = null;
+    this.click(target);
   }
 
   // Whether that is only the rest of a double click on a button that has closed a panel. It means nothing on the board.
@@ -430,7 +485,7 @@ export class Game {
 
   click({ kind, name }) {
     if (this.leaving) this.leave();
-    else if (kind === 'button') this.use(name);
+    else if (kind === 'button') { if (this.may(name)) this.use(name); }        // perhaps not any more
     else if (this.welcoming) this.openChoices();
     else if (this.director.moving) return;                    // somebody has moved while the button was down
     else if (kind === 'place') this.clickPlace(name);
@@ -526,6 +581,7 @@ export class Game {
 
   sayGoodbye(event) {
     this.finish();
+    this.forget();
     this.tell(event);
     this.welcoming = false;
     this.leaving = true;

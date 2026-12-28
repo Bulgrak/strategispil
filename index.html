@@ -28,6 +28,9 @@
         <p>fra hele Verden</p>
       </header>
       <div>
+        <!-- style.css shows it after some seconds, also if none of the scripts has come. -->
+        <p class="late" data-when="opening">Det tager lang tid. Er der forbindelse til nettet?
+          <a href="">Prøv igen</a></p>
         <div data-when="cd" hidden>
           <p>Spil Mølle, Go-Moku og Kalaha med billeder og lyde fra din egen cd. Vælg en kopi af cd'en (en
             .iso-fil), eller filen <b>TOUCAN.ELF</b> i cd'ens mappe <b>DATA</b>.
@@ -73,7 +76,7 @@
         <li>Så flytter I på skift en brik langs en streg til det næste punkt, hvis det er frit. Tryk på brikken og
           derefter på punktet, eller træk den.</li>
         <li>Når du får en mølle, trykker du på den brik, du vil tage. Brikker i en mølle er <b>beskyttet</b>, medmindre
-          alle modstanderens brikker er det.</li>
+          alle modstanderens brikker er det. Får du to møller på én gang, tager du stadig kun én brik.</li>
         <li>Du vinder, når modstanderen kun har to brikker tilbage, eller ikke kan flytte nogen af dem.</li>
       </ul>
       <p>Er spring tilladt, må den, der kun har tre brikker tilbage, flytte dem til et hvilket som helst frit punkt.</p>
@@ -102,7 +105,7 @@
           mod uret. Dit eget store hul får også en, men modstanderens bliver sprunget over.</li>
         <li>Ender den sidste sten i dit store hul, får du <b>en tur til</b>.</li>
         <li>Ender den i et af dine egne huller, som var tomt, <b>fanger</b> du stenene i hullet overfor. De kommer over
-          i dit store hul sammen med den sidste sten.</li>
+          i dit store hul sammen med den sidste sten. Er der ingen sten overfor, bliver den liggende.</li>
         <li>Spillet er slut, når en af jer ikke har flere sten i sine små huller. Den anden får de sten, der ligger
           tilbage i hans egne.</li>
       </ul>

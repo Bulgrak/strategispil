@@ -300,6 +300,9 @@ export class Board {
   // Whether stones still fly because a move has been taken back or made again. The director knows nothing of that.
   get isBusy() { return this.flights.size > 0 && !this.task; }
 
+  // Whether the picture can change at any moment.
+  get isMoving() { return this.flights.size > 0 || this.lights.length > 0 || this.counter.isMoving; }
+
   // The flight that a stone is on, or waits for, if there is one.
   flightOf(stone) { return [...this.flights].find((one) => one.stone === stone); }
 

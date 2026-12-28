@@ -1,6 +1,11 @@
 // Plays the game's sounds.
+//
+// Even if there is nothing to hear, a phone works all the time as long as there could be: hundreds of times a second, it
+// asks what comes next. So the loudspeaker rests when it has been quiet for a while. The next sound wakes it up, or
+// somebody who touches the picture, because then there is mostly something to hear soon.
 
 const KEPT = 120;            // seconds of unpacked sound to keep; that is about 10 MB
+const QUIET = 5000;          // ms without a sound until the loudspeaker rests
 
 export class Sound {
   constructor(data) {
@@ -8,22 +13,55 @@ export class Sound {
     this.context = null;
     this.buffers = new Map();   // the last ones used are at the end
     this.playing = new Set();   // what can be heard now
+    this.isPaused = false;      // whether the page wants to be silent
+    this.isResting = false;     // a browser needs a moment for it, and until then, it says that it is still running
+    this.timer = undefined;
   }
 
-  // Browsers only let a page make sounds after a tap or a key, so this has to be called from one.
+  // Browsers only let a page make sounds after a tap or a key, so this has to be called from one. If there is no way to
+  // make any, one plays without.
   start() {
     if (!this.context) {
       // On an iPhone this lets the game be heard with the ring switch off, like a video.
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
-      this.context = new AudioContext();
-      this.output = limiter(this.context);
+      try {
+        const context = new AudioContext();
+        this.output = limiter(context);
+        this.context = context;
+      } catch (error) { console.error(error); }
     }
     this.go();
   }
 
-  pause() { if (this.context) this.context.suspend().catch(() => {}); }
+  // Everything that can be heard stops in the middle, and goes on from there later.
+  pause() {
+    this.isPaused = true;
+    this.rest();
+  }
 
-  go() { if (this.context && this.context.state !== 'running') this.context.resume().catch(() => {}); }
+  go() {
+    this.isPaused = false;
+    this.wake();
+  }
+
+  rest() {
+    clearTimeout(this.timer);
+    this.isResting = true;
+    if (this.context) this.context.suspend().catch(() => {});
+  }
+
+  wake() {
+    if (!this.context || this.isPaused) return;
+    // A phone may have silenced the page itself, for a call for example.
+    if (this.isResting || this.context.state !== 'running') this.context.resume().catch(() => {});
+    this.isResting = false;
+    this.restSoon();
+  }
+
+  restSoon() {
+    clearTimeout(this.timer);
+    if (!this.playing.size && !this.isResting) this.timer = setTimeout(() => this.rest(), QUIET);
+  }
 
   // Returns something with stop(). again: whether it goes on and on until then.
   play(number, { again = false } = {}) {
@@ -33,11 +71,11 @@ export class Sound {
     source.loop = again;
     source.connect(this.output);
     source.start();
-    const { playing } = this, one = {
-      stop() { playing.delete(one); try { source.stop(); } catch { /* it is over already */ } },
-    };
-    source.onended = () => playing.delete(one);
-    playing.add(one);
+    const over = () => { if (this.playing.delete(one)) this.restSoon(); };
+    const one = { stop() { over(); try { source.stop(); } catch { /* it is over already */ } } };
+    source.onended = over;
+    this.playing.add(one);
+    this.wake();
     return one;
   }
 

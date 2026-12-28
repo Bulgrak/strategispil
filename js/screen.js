@@ -125,24 +125,26 @@ export class Screen {
     this.redraw();
   }
 
-  // pixels: the 640 by 480 pixels of a Stage.
-  show(pixels) {
+  // What a Stage has drawn: its 640 by 480 pixels, and the rows in which something is new.
+  show({ pixels, rows }) {
     this.pixels = new Uint8Array(pixels.buffer);
-    this.redraw();
+    this.redraw(rows);
   }
 
-  redraw() {
+  // Without rows, all of it. The graphics chip keeps the others from the last time.
+  redraw([first, end] = [0, HEIGHT]) {
     if (!this.pixels || this.lost) return;
     const { canvas, gl, plain } = this;
     if (gl) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform1f(this.scale, canvas.width / WIDTH);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, this.pixels);
+      const fresh = this.pixels.subarray(first * WIDTH * 4, end * WIDTH * 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, WIDTH, end - first, gl.RGBA, gl.UNSIGNED_BYTE, fresh);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else {
       this.small = this.small || Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
       const picture = new ImageData(new Uint8ClampedArray(this.pixels.buffer), WIDTH, HEIGHT);
-      this.small.getContext('2d').putImageData(picture, 0, 0);
+      this.small.getContext('2d').putImageData(picture, 0, 0, 0, first, WIDTH, end - first);
       plain.drawImage(this.small, 0, 0, canvas.width, canvas.height);
     }
   }

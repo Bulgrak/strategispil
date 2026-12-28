@@ -68,10 +68,12 @@ export class Menu {
     if (name === 'leave') this.end(); else this.open(name);
   }
 
-  // What a game can do besides.
+  // What a game can do besides. Nothing changes by itself here.
+  get rest() { return Infinity; }
   begin() {}
   hover() {}
   tick() {}
   playByKey() {}
   closePanel() {}
+  close() {}
 }

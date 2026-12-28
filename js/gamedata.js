@@ -1,6 +1,7 @@
-// Reads TOUCAN.ELF, the file with all pictures, animations, sounds and tables of the game. AGENTS.md
-// describes the format. The file is kept in pieces, and only the ones a game needs are loaded.
+// Reads TOUCAN.ELF, the file with all pictures, animations, sounds and tables of the game. docs/original.md describes
+// the format (4.12). The file is kept in pieces, and only the ones a game needs are loaded.
 
+import { NotTheGame } from './cd.js';
 import { decodeWav, lengthOfWav } from './wav.js';
 
 export const PIECE = 1 << 20;
@@ -13,6 +14,7 @@ export class GameData {
     this.size = size;
     this.piece = piece;
     this.pieces = new Map();
+    this.coming = new Map();       // promises that the pieces will be there which are being read just now
     this.entries = new Map();      // 'IMG 22000' -> { at, length }
     this.palettes = new Map();
     this.pictures = new Map();
@@ -53,14 +55,28 @@ export class GameData {
   async load(ranges) {
     const wanted = new Set();
     for (const { at, length } of ranges) {
-      for (let n = Math.floor(at / PIECE); n <= Math.floor((Math.min(at + length, this.size) - 1) / PIECE); n++) {
-        if (!this.pieces.has(n)) wanted.add(n);
-      }
+      this.check(at, length);
+      for (let n = Math.floor(at / PIECE); n * PIECE < at + length; n++) if (!this.pieces.has(n)) wanted.add(n);
     }
-    await Promise.all([...wanted].map(async (n) => this.pieces.set(n, await this.piece(n))));
+    await Promise.all([...wanted].map((n) => this.loadPiece(n)));
   }
 
+  // Several games may ask for the same piece at the same time. It is only read once. If that fails, one can try again.
+  loadPiece(n) {
+    if (!this.coming.has(n)) {
+      this.coming.set(n, this.piece(n).then((piece) => {
+        if (piece.length !== Math.min(PIECE, this.size - n * PIECE)) throw new NotTheGame('incomplete');
+        this.pieces.set(n, piece);
+      }).finally(() => this.coming.delete(n)));
+    }
+    return this.coming.get(n);
+  }
+
+  // Nobody may ask for more than there is in the file. It could have been cut off.
+  check(at, length) { if (at + length > this.size) throw new NotTheGame('incomplete'); }
+
   bytes(at, length) {
+    this.check(at, length);
     const first = Math.floor(at / PIECE), start = at - first * PIECE;
     if (start + length <= PIECE) return this.pieces.get(first).subarray(start, start + length);
     const all = new Uint8Array(length);

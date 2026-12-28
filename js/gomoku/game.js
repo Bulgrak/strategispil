@@ -66,7 +66,7 @@ export class Gomoku extends GameByHand {
 
   // --- the computer and the teacher
 
-  ask() { return this.think(this.match.position, this.match.level); }
+  ask() { return this.computer.ask(this.match.position, this.match.level); }
 
   notBefore(since) { return since + PAUSE; }
 

@@ -120,7 +120,7 @@ export class Moelle extends GameByHand {
 
   letComputerPlay() { if (!this.isHeld) super.letComputerPlay(); }
 
-  ask() { return this.think(this.match.position, this.match.level); }
+  ask() { return this.computer.ask(this.match.position, this.match.level); }
 
   notBefore(since) { return since + (20 - this.match.level) * 100; }
 

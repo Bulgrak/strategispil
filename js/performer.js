@@ -13,6 +13,9 @@ export class Performer {
 
   get isBusy() { return this.going.size > 0; }
 
+  // Whether the picture can change at any moment.
+  get isMoving() { return this.isBusy; }
+
   // details: what the event was about. done() is called at the end.
   perform(behaviour, details) {
     this.finish();

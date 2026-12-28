@@ -60,7 +60,10 @@ export class Kalaha extends Game {
     });
   }
 
-  prepare() { this.phrase = null; }                    // what one hears about the tag
+  prepare() {
+    this.phrase = null;                                // what one hears about the tag
+    this.slack = 0;                                    // how far off the finger may be that is down, or was last
+  }
 
   makeTeacher(level) { return new Teacher(this.data, level, this.told); }
 
@@ -83,7 +86,7 @@ export class Kalaha extends Game {
 
   // --- the computer and the teacher
 
-  ask() { return this.think(this.match.position, this.match.level, this.match.each); }
+  ask() { return this.computer.ask(this.match.position, this.match.level, this.match.each); }
 
   notBefore(since) { return since + PAUSE; }
 
@@ -168,18 +171,19 @@ export class Kalaha extends Game {
 
   press(x, y, slack = 0) {
     super.press(x, y, slack);
+    this.slack = slack;
     this.follow(x, y, slack);
     const { held } = this;
     if (!held) return;
     held.since = this.clock.now;
-    if (!this.mayPlay(held.target.name)) this.justCount();
+    if (held.target.kind === 'figure' && !this.isAtDoor) this.answer();
+    else if (!this.mayPlay(held.target.name)) this.justCount();
   }
 
   move(x, y) {
     super.move(x, y);
-    const { held } = this;
-    this.follow(x, y, held ? held.slack : 0);
-    if (held && !held.on) this.justCount();
+    this.follow(x, y, this.slack);
+    if (this.held && !this.held.on) this.justCount();
   }
 
   hover(x, y) { this.follow(x, y, 0); }

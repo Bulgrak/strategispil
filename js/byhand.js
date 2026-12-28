@@ -40,7 +40,7 @@ export class GameByHand extends Game {
     const isLate = !director.idle || board.isBusy, goal = isLate ? this.goal : null;
     if (isLate) { director.hush(); board.finish(); }
     this.endHabits();
-    if (kind === 'board') hand.press([x, y], slack, { isLate, goal });
+    if (kind === 'board') hand.press([x, y], slack, { isLate, goal }); else this.answer();
   }
 
   move(x, y) { if (this.hand.isBusy) this.hand.move([x, y]); else super.move(x, y); }

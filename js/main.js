@@ -7,6 +7,8 @@ import { chooseMove as chooseSquare } from './gomoku/computer.js';
 import { Gomoku, hasGomoku, loadGomoku } from './gomoku/game.js';
 import { chooseHole } from './kalaha/computer.js';
 import { Kalaha, hasKalaha, loadKalaha } from './kalaha/game.js';
+import { Loop } from './loop.js';
+import { Memory } from './memory.js';
 import { Menu, loadMenu } from './menu.js';
 import { chooseMove } from './moelle/computer.js';
 import { Moelle, hasMoelle, loadMoelle } from './moelle/game.js';
@@ -14,23 +16,21 @@ import { Screen } from './screen.js';
 import { Sound } from './sound.js';
 import { Stage } from './stage.js';
 import { forgetGameData, keepGameData, storedGameData } from './store.js';
-import { thinkWith } from './think.js';
-
-const LONGEST_STEP = 100;            // ms. While the page is hidden, the game's time stands still
+import { Thinker } from './think.js';
 
 // The games, by the names that they have in the menu, in the HTML, and in what is kept for the next time.
 const GAMES = {
   moelle: {
     title: 'Mølle', Game: Moelle, has: hasMoelle, load: loadMoelle, told: {},
-    think: thinkWith(new URL('./moelle/computer-worker.js', import.meta.url), chooseMove),
+    computer: new Thinker(new URL('./moelle/computer-worker.js', import.meta.url), chooseMove),
   },
   gomoku: {
     title: 'Go-Moku', Game: Gomoku, has: hasGomoku, load: loadGomoku, told: {},
-    think: thinkWith(new URL('./gomoku/computer-worker.js', import.meta.url), chooseSquare),
+    computer: new Thinker(new URL('./gomoku/computer-worker.js', import.meta.url), chooseSquare),
   },
   kalaha: {
     title: 'Kalaha', Game: Kalaha, has: hasKalaha, load: loadKalaha, told: {},
-    think: thinkWith(new URL('./kalaha/computer-worker.js', import.meta.url), chooseHole),
+    computer: new Thinker(new URL('./kalaha/computer-worker.js', import.meta.url), chooseHole),
   },
 };
 const LAST = 'last';                 // under this name, the page keeps which one was played last
@@ -40,8 +40,13 @@ const TEXTS = {
   cd: 'Det er en anden cd. Her skal bruges »Strategispil fra hele Verden«.',
   incomplete: 'Filen er ikke hel. Kopiér den én gang til, og prøv igen.',
   unreadable: 'Filen kunne ikke læses. Prøv igen.',
+  gone: 'Spillets data kan ikke læses lige nu. Luk siden, og åbn den igen. Hvis det ikke hjælper, skal du vælge filen '
+    + 'igen.',
   notKept: 'Spillets data kunne ikke gemmes på enheden. Måske er der ikke plads nok. Du kan godt spille nu, men skal '
     + 'vælge filen igen næste gang.',
+  notSaved: 'Dine spil kan ikke gemmes på enheden. Når du lukker siden, er de væk.',
+  lost: 'Dit sidste spil kan ikke fortsætte. Du kan begynde et nyt.',
+  wrong: 'Der gik noget galt. Prøv igen.',
   framed: 'Filen bliver på din enhed, men nogle browsere glemmer den, når de bliver lukket.',
   ios: 'Tip: Tryk først på Del og »Føj til hjemmeskærm«, og åbn spillet derfra. Så fylder det hele skærmen.',
   android: 'Tip: Vælg først »Føj til startskærm« i browserens menu, og åbn spillet derfra. Så fylder det '
@@ -50,8 +55,10 @@ const TEXTS = {
 
 const element = (id) => document.getElementById(id);
 const canvas = element('picture'), rules = element('rules'), screen = new Screen(canvas);
-// game: the game that is shown, or the menu. loads: for each game, the promise that its data is there.
-export const page = { data: null, stage: null, sound: null, game: null, loads: {}, state: 'opening', before: 0 };
+const loop = new Loop({ pass: (ms) => page.game.tick(ms), show: draw, rest: () => page.game.rest, fail: mend });
+// game: what is shown, a game or the menu. name: which game, or null. loads: for each game, the promise that its data
+// is there.
+export const page = { data: null, stage: null, sound: null, game: null, name: null, loads: {}, state: 'opening', loop };
 
 // --- the start page
 
@@ -63,6 +70,7 @@ function show(state, problem = '') {
   }
   element('problem').textContent = problem;
   raise();
+  go();
 }
 
 async function openStored() {
@@ -93,31 +101,47 @@ async function takeFile(file) {
 async function prepare(data, problem) {
   Object.assign(page, { data, stage: new Stage(data), sound: new Sound(data), loads: {} });
   await openStart(problem);
-  for (const name of Object.keys(GAMES)) load(name).catch(console.error);        // so that nobody has to wait later
+  // All games, so that nobody has to wait later, or do without them if the device doesn't give the data any more then.
+  for (const name of Object.keys(GAMES)) load(name).catch(console.error);
 }
 
 function load(name) {
-  if (!page.loads[name]) page.loads[name] = GAMES[name].load(page.data);
-  return page.loads[name];
+  const { data, loads } = page;
+  loads[name] ||= GAMES[name].load(data).catch((error) => { delete loads[name]; throw error; });       // try it again
+  return loads[name];
 }
 
 // Opens the start page. Behind it, one sees the last game, if it is still going on, or else the menu.
 async function openStart(problem) {
-  const last = recall(LAST) || 'kalaha', { match } = recall(last) || {}, isGoing = Boolean(match) && !match.over;
+  show('opening');
   await loadMenu(page.data);
-  if (isGoing) await openGame(last); else openMenu();
+  const kept = memory.load(LAST), last = Object.hasOwn(GAMES, kept) ? kept : 'kalaha';
+  const { match } = memory.load(last) || {}, wasGoing = Boolean(match) && !match.over;
+  if (wasGoing) await openGame(last); else openMenu();
+  memory.save(LAST, last);                                 // so one finds out at once whether anything is kept
+  showStart(problem || (wasGoing && !page.game.isGoing ? TEXTS.lost : ''));
+}
+
+function showStart(problem) {
+  const isGoing = Boolean(page.game.isGoing);
   element('play').textContent = isGoing ? 'Fortsæt spillet' : 'Spil';
   element('choose').hidden = !isGoing;
+  show('ready', [problem, memory.isKept ? '' : TEXTS.notSaved].filter(Boolean).join(' '));
+}
+
+// From now on, one sees this: a game, or the menu.
+function put(game, name, title) {
+  if (page.game) page.game.close();
+  Object.assign(page, { game, name });
+  canvas.setAttribute('aria-label', title);
   draw();
-  show('ready', problem);
 }
 
 function openMenu() {
-  page.game = new Menu({
-    choose: (name) => openGame(name).then(() => page.game.begin()).catch(giveUp),
+  put(new Menu({
+    choose: (name) => openGame(name).then(() => { go(); loop.attempt(() => page.game.begin()); }).catch(giveUp),
     leave: () => end().catch(giveUp),
-  });
-  canvas.setAttribute('aria-label', 'Menu');
+  }), null, 'Menu');
 }
 
 // The hand in the menu. In the original, the program is gone at once. A browser lets a page close its window only if
@@ -134,34 +158,58 @@ async function end() {
 }
 
 async function openGame(name) {
-  const { data, sound } = page, { title, Game, think, told } = GAMES[name];
   await load(name);
-  page.game = new Game({
-    data, clock: new Clock(), sound, think, told, leave: openMenu, showRules: () => showRules(name),
-    memory: { load: () => recall(name), save: (value) => keep(name, value) },
-  });
-  keep(LAST, name);
-  canvas.setAttribute('aria-label', title);
+  putGame(name);
+  memory.save(LAST, name);
+}
+
+function putGame(name) {
+  const { data, sound } = page, { title, Game, computer, told } = GAMES[name];
+  try {
+    put(new Game({
+      data, clock: new Clock(), sound, computer, told, leave: openMenu, showRules: () => showRules(name),
+      memory: { load: () => memory.load(name), save: (value) => memory.save(name, value) },
+    }), name, title);
+  } catch (error) {
+    if (memory.load(name) === null) throw error;
+    // Another version may have kept something that this one can't read.
+    console.error(error);
+    memory.giveUp(name);
+    putGame(name);
+  }
 }
 
 // The data can't be read any more.
 function giveUp(error) {
   console.error(error);
-  show('cd', TEXTS.unreadable);
+  show('cd', TEXTS.gone);
+}
+
+// Something has gone wrong in a game. It was kept after the last move, so it can go on from there. But if the same
+// goes wrong once more, that is given up: the game, or if none is going on, what was kept besides.
+let wrong, trouble = '';
+function mend(error) {
+  console.error(error);
+  trouble = String(error);             // "Mål" tells it, see below
+  const { game, name } = page, kept = memory.texts.get(name), isLost = name !== null && kept === wrong;
+  if (isLost) memory.giveUp(name);
+  wrong = kept;
+  openStart(isLost && game.isGoing ? TEXTS.lost : TEXTS.wrong).catch(giveUp);
 }
 
 // The browser may refuse it. On an iPhone, a page that wanted to be closed, and is still there, doesn't get it any
 // more. So it is taken at once.
 let storage = null;
 try { storage = localStorage; } catch (error) { console.error(error); }
+const memory = new Memory(storage, () => { if (page.state === 'playing') showStart(); });
 
-function recall(name) {
-  try { return JSON.parse(storage.getItem('strategispil.' + name)); } catch { return null; }
+// Somebody may have gone on with the same game in another window. This one has to go on from there then, or the older
+// game would take the place of the newer one with the next move.
+function catchUp() {
+  if (document.hidden || !page.name || !['ready', 'playing'].includes(page.state)) return;
+  if (memory.isOutdated(page.name)) openStart().catch(giveUp);
 }
-
-function keep(name, value) {
-  try { storage?.setItem('strategispil.' + name, JSON.stringify(value)); } catch (error) { console.error(error); }
-}
+addEventListener('storage', catchUp);
 
 // The choice is only forgotten when the next one begins, so that the same file can be chosen again. Before that, a
 // phone could throw away its copy of the file while it is being read.
@@ -243,7 +291,7 @@ function tellSizes() {
   sizes.splice(0, sizes.length - 3);
   const style = getComputedStyle(element('space')), { width, height } = window.screen;
   const edges = ['Left', 'Top', 'Right', 'Bottom'].map((edge) => parseInt(style['padding' + edge])).join(' ');
-  const all = [...sizes, edges, `${width}×${height}`, finger, installed && 'hjemmeskærm'];
+  const all = [...sizes, edges, `${width}×${height}`, finger, installed && 'hjemmeskærm', trouble];
   element('sizes').textContent = 'Mål: ' + all.filter(Boolean).join(' · ');
   element('sizes').hidden = !telling;
 }
@@ -260,69 +308,76 @@ for (const id of ['choose', 'again']) element(id).addEventListener('click', () =
 
 function play() {
   page.sound.start();
-  page.before = performance.now();
   show('playing');
-  page.game.begin();
-  requestAnimationFrame(frame);
+  loop.attempt(() => page.game.begin());
 }
 
-function frame(now) {
-  if (page.state !== 'playing') return;
-  requestAnimationFrame(frame);
-  const ms = Math.max(0, Math.min(now - page.before, LONGEST_STEP));
-  page.before = now;
-  if (rules.open) return;
-  page.game.tick(ms);
-  draw();
+// The game's time only passes, and one only hears it, while somebody plays: not while the page is hidden, and not while
+// it shows the rules.
+function go() {
+  const goes = page.state === 'playing' && !rules.open && !document.hidden;
+  if (goes) loop.start(); else loop.stop();
+  if (goes) page.sound.go(); else page.sound?.pause();
 }
 
 function draw() {
   const { game, stage } = page;
-  if (stage.draw(game.background, game.parts())) screen.show(stage.pixels);
+  if (stage.draw(game.background, game.parts())) screen.show(stage);
 }
 
 function showRules(name) {
   for (const part of rules.querySelectorAll('[data-game]')) part.hidden = part.dataset.game !== name;
-  page.sound.pause();
   rules.showModal();
   rules.scrollTop = 0;
+  go();
 }
-rules.addEventListener('close', () => page.sound.go());
+rules.addEventListener('close', go);
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { raise(); screen.redraw(); }       // a phone may have dropped the picture in the background
   if (!document.hidden && page.state === 'ended') openStart().catch(giveUp);   // whoever comes back wants to play
-  if (page.state !== 'playing') return;
-  if (document.hidden) page.sound.pause(); else if (!rules.open) page.sound.go();
+  catchUp();
+  go();
 });
 
 // --- fingers, mouse and keys
 
+let down = null;             // the finger, or the mouse, that has pressed on the picture last. Only that one counts
+
 canvas.addEventListener('pointerdown', (event) => {
   if (page.state !== 'playing' || !event.isPrimary || event.button !== 0) return;
-  canvas.setPointerCapture(event.pointerId);
+  down = event.pointerId;
+  canvas.setPointerCapture(down);
+  page.sound.go();                   // it may be resting
   const { x, y, slack } = screen.place(event);
-  page.game.press(x, y, slack);
+  loop.touch(() => page.game.press(x, y, slack));
 });
 canvas.addEventListener('pointermove', (event) => {
-  if (page.state !== 'playing' || !event.isPrimary) return;
+  if (page.state !== 'playing') return;
   const { x, y } = screen.place(event);
-  if (event.buttons) { page.game.move(x, y); return; }
-  page.game.hover(x, y);
-  canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
+  if (event.buttons) {
+    if (event.pointerId === down) loop.touch(() => page.game.move(x, y));
+    return;
+  }
+  loop.touch(() => {
+    page.game.hover(x, y);
+    canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
+  });
 });
-canvas.addEventListener('pointerup', (event) => {
-  if (page.state !== 'playing' || !event.isPrimary) return;
-  page.sound.go();                   // a phone may have silenced the page, for a call for example
-  page.game.release();
+canvas.addEventListener('pointerup', ({ pointerId }) => {
+  if (page.state !== 'playing' || pointerId !== down) return;
+  page.sound.go();                   // if a phone has silenced the page, for a call for example, it allows this only now
+  loop.touch(() => page.game.release());
 });
-canvas.addEventListener('pointercancel', () => { if (page.state === 'playing') page.game.cancel(); });
+canvas.addEventListener('pointercancel', ({ pointerId }) => {
+  if (page.state === 'playing' && pointerId === down) loop.touch(() => page.game.cancel());
+});
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 addEventListener('keydown', ({ key, repeat, ctrlKey, altKey, metaKey }) => {
   if (page.state !== 'playing' || rules.open || repeat || ctrlKey || altKey || metaKey) return;
-  if (key >= '1' && key <= '6') page.game.playByKey(Number(key));
-  else if (key === 'Escape') page.game.closePanel();
+  if (key >= '1' && key <= '6') loop.touch(() => page.game.playByKey(Number(key)));
+  else if (key === 'Escape') loop.touch(() => page.game.closePanel());
 });
 
 // Keeps the page itself on the device, so that it opens without a connection. While somebody works on it, on their

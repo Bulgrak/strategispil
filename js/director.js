@@ -50,6 +50,7 @@ export class Director {
     this.chain = null;        // the chain that runs
     this.interrupted = null;  // a chain that goes on later
     this.words = new Map();   // what somebody says when he is clicked: actor: { first, details }
+    this.hasNews = false;     // whether an event has been reported since the last tick()
   }
 
   // Reports an event. details: what the actors need to know, such as the move. One of them is for the director:
@@ -60,6 +61,7 @@ export class Director {
     // After a move or a click, nobody wants to hear any more what was still to be said before it.
     if (priority !== TALK) while (queue.length && queue[queue.length - 1].priority !== MOVE) queue.pop();
     queue.push({ event, priority, details, first });
+    this.hasNews = true;
   }
 
   // Lets somebody do one thing.
@@ -90,8 +92,15 @@ export class Director {
     return queue.some(({ priority }) => priority === MOVE) || steps.some((step) => this.actorOf(step).settle);
   }
 
+  // When the next step is due, if that is only a matter of time. The others begin when something else is over.
+  get next() {
+    const { chain } = this, step = chain && chain.steps[chain.next];
+    return step && step.together ? chain.started + step.delay : Infinity;
+  }
+
   // Has to be called again and again. Starts what is due.
   tick() {
+    this.hasNews = false;
     for (;;) {
       const { chain, queue } = this;
       if (chain && chain.next === chain.steps.length && !chain.running.size) {

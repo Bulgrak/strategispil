@@ -15,6 +15,9 @@ export class Clock {
     };
   }
 
+  // When the next of them is due.
+  get next() { return this.timers.length ? this.timers[0].at : Infinity; }
+
   advance(ms) {
     const until = this.now + ms;
     while (this.timers.length && this.timers[0].at <= until) {

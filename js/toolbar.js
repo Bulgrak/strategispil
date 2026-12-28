@@ -19,10 +19,15 @@ export class Toolbar {
   // the picture that is drawn on a button that somebody points to.
   constructor({ clock }, may, { slab, light }) {
     Object.assign(this, { clock, may, slab, light, pressed: null, lit: null });
+    this.darken = () => {};
   }
 
   // Lets a button light up for a while.
-  pointTo(button, ms) { this.lit = { button, until: this.clock.now + ms }; }
+  pointTo(button, ms) {
+    this.darken();
+    this.lit = button;
+    this.darken = this.clock.after(ms, () => { this.lit = null; });
+  }
 
   // The button at a point of the picture, or null. Grey ones don't count.
   at(x, y) {
@@ -43,8 +48,8 @@ export class Toolbar {
       const look = !this.may(name) ? GREY : this.pressed === name ? PRESSED : USUAL;
       parts.push({ picture: slab + number, x, y, from: look * width, width });
     }
-    if (lit && this.clock.now < lit.until) {
-      const { x, y } = BUTTONS[lit.button];
+    if (lit) {
+      const { x, y } = BUTTONS[lit];
       parts.push({ picture: light, x: x + 1, y: y + 1 });
     }
     return parts;

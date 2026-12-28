@@ -116,6 +116,12 @@ p { margin: .75rem 0; }
   cursor: pointer;
 }
 
+a { color: inherit; }
+
+/* Only for those who wait for the page in vain. */
+.late { height: 0; overflow: hidden; animation: late 0s 10s forwards; }
+@keyframes late { to { height: auto; } }
+
 progress { width: 100%; height: 1rem; accent-color: var(--red); }
 
 #start .slab > div > div > p:first-child { margin-top: 0; }

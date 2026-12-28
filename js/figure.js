@@ -228,6 +228,9 @@ export class Habits {
   // When it is time for it again.
   wait(habit, now) { habit.at = now + habit.least + below(habit.more + 1); }
 
+  // When the next of them is due.
+  get next() { return Math.min(...this.all.map(({ at }) => at)); }
+
   // may(): whether somebody can do something of their own accord now. If not, they don't make up for it later.
   tick(now, may) {
     for (const habit of this.all) {

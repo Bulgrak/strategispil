@@ -7,18 +7,42 @@ export class Stage {
     this.data = data;
     this.pixels = new Uint32Array(WIDTH * HEIGHT);     // RGBA
     this.shown = null;
+    this.rows = [0, HEIGHT];           // where something was new the last time: the first row, and the one after them
   }
 
   // Draws a background and on top of it the parts of a list, from back to front: { picture, x, y }, and from
   // and width where only some columns of the picture are wanted. A picture can also be something that draws itself
   // over what is there already, such as a magnifying glass; then it needs no place. Returns whether something is new.
+  // Only the rows in which that can be are drawn again.
   draw(background, list) {
-    if (this.shown && this.background === background && same(this.shown, list)) return false;
+    const { shown } = this;
+    const [first, end] = shown && this.background === background ? this.changed(shown, list) : [0, HEIGHT];
     this.background = background;
     this.shown = list;
-    this.pixels.set(this.whole(background));
+    if (first >= end) return false;
+    this.rows = [first, end];
+    this.pixels.set(this.whole(background).subarray(first * WIDTH, end * WIDTH), first * WIDTH);
     for (const part of list) if (part.picture.draw) part.picture.draw(this.pixels); else this.put(part);
     return true;
+  }
+
+  // The rows in which two lists can look different: those of all parts from the first difference to the last one. What
+  // draws itself can look different everywhere.
+  changed(one, other) {
+    const most = Math.min(one.length, other.length);
+    let before = 0, after = 0;         // how many are the same at the beginning, and at the end
+    while (before < most && same(one[before], other[before])) before++;
+    while (after < most - before && same(one[one.length - 1 - after], other[other.length - 1 - after])) after++;
+    const parts = [one, other].flatMap((list) => list.slice(before, list.length - after));
+    if (!parts.length) return [0, 0];
+    if ([...one, ...other].some(({ picture }) => picture.draw)) return [0, HEIGHT];
+    let first = HEIGHT, end = 0;
+    for (const { picture, y } of parts) {
+      const { height, y: down } = this.data.picture(picture);
+      first = Math.min(first, y + down);
+      end = Math.max(end, y + down + height);
+    }
+    return [Math.max(0, first), Math.min(HEIGHT, end)];
   }
 
   // A background in full colour. Unlike in other pictures, nothing in it is transparent.
@@ -35,7 +59,7 @@ export class Stage {
     const { width: row, height, pixels, colors, ...own } = this.data.picture(picture), to = this.pixels;
     const x = putX + own.x, y = putY + own.y;
     const left = Math.max(0, -x), right = Math.min(width || row, WIDTH - x);
-    const top = Math.max(0, -y), bottom = Math.min(height, HEIGHT - y);
+    const [first, end] = this.rows, top = Math.max(0, first - y), bottom = Math.min(height, end - y);
     for (let line = top; line < bottom; line++) {
       let at = line * row + from + left, place = (y + line) * WIDTH + x + left;
       for (let i = left; i < right; i++, at++, place++) {
@@ -46,9 +70,9 @@ export class Stage {
   }
 }
 
+// Whether two parts look the same.
 function same(one, other) {
-  return one.length === other.length && one.every((part, i) => part.picture === other[i].picture
-    && part.x === other[i].x && part.y === other[i].y && part.from === other[i].from);
+  return one.picture === other.picture && one.x === other.x && one.y === other.y && one.from === other.from;
 }
 
 // The part that draws a picture with its middle at a point.
