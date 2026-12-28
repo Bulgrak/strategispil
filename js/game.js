@@ -23,6 +23,10 @@ const EVENTS = {
 };
 const CLICKS_ON_FIGURES = { opponent: 48, teacher: 49 };       // before a game
 
+// Another click on the same spot within so many ms is the second half of a double click. spot: how many pixels it may
+// be off, besides what a finger may be off.
+const TWICE = { ms: 500, spot: 4 };
+
 // What a game needs from the data file: all tables, the animations of its figures with their pictures and sounds,
 // and its other pictures and sounds. kind: { figures, choices, others: [[type, first number, last number]],
 // animations }.
@@ -73,6 +77,7 @@ export class Game {
     this.toolbar = new Toolbar(this, (button) => this.may(button), this.kind.toolbar);
     this.panel = null;
     this.held = null;            // what is being pressed: { target, on }
+    this.onPanel = null;         // where a panel has been pressed last, and when
     this.welcoming = false;      // while somebody says hello: then the choices come, see begin()
     this.leaving = false;        // while somebody says goodbye
     this.prepare();
@@ -153,18 +158,24 @@ export class Game {
     if (this.leaving) { this.leave(); return; }
     if (this.welcoming) { this.openChoices(); return; }
     this.lookForAdvice();
-    if (this.stage === 'opponent' && this.director.idle) this.letComputerPlay();
+    if (this.stage === 'opponent' && this.director.idle && !this.isAnybodyBusy) this.letComputerPlay();
     this.wait(ms);
   }
 
+  // Whether one of the figures does something of its own accord, such as blinking.
+  get isAnybodyBusy() { return [...this.figures.values()].some(({ busy }) => busy); }
+
+  // It waits for a while after everything has become quiet, and moves as soon as it is quiet again after that. A click
+  // on a figure makes no difference to that while, but after one on the board (see tellClick) it begins again.
   letComputerPlay() {
     const { clock } = this;
     if (!this.thought) {
-      const thought = this.thought = { since: clock.now, move: null };
+      const thought = this.thought = { since: null, move: null };
       this.ask().then((move) => { thought.move = move; });
     }
-    const { since, move } = this.thought;
-    if (move !== null && clock.now >= this.notBefore(since)) this.playMove(move);
+    const { thought } = this;
+    if (thought.since === null) thought.since = clock.now;
+    if (thought.move !== null && clock.now >= this.notBefore(thought.since)) this.playMove(thought.move);
   }
 
   // When all is quiet: what the teacher has to say about the position on the board. The computer waits for that.
@@ -295,9 +306,21 @@ export class Game {
   // picture. The mouse is exact.
   press(x, y, slack = 0) {
     this.quiet = this.waited = 0;
-    if (this.panel) { this.panel.press(x, y); return; }
-    this.held = { target: this.targetAt(x, y, slack), on: true, slack };
+    if (this.panel) {
+      this.panel.press(x, y);
+      this.onPanel = { x, y, at: this.clock.now };
+      return;
+    }
+    const on = !this.isSecondHalf(x, y, slack);
+    this.held = { target: on ? this.targetAt(x, y, slack) : {}, on, slack };
     this.showPressed();
+  }
+
+  // Whether that is only the rest of a double click on a button that has closed a panel. It means nothing on the board.
+  isSecondHalf(x, y, slack) {
+    const { onPanel: first, clock } = this;
+    return first !== null && clock.now - first.at < TWICE.ms
+      && Math.hypot(x - first.x, y - first.y) <= TWICE.spot + slack;
   }
 
   move(x, y) {
@@ -359,7 +382,7 @@ export class Game {
     if (this.leaving) this.leave();
     else if (kind === 'button') this.use(name);
     else if (this.welcoming) this.openChoices();
-    else if (this.director.moving) return;
+    else if (this.director.moving) return;                    // somebody has moved while the button was down
     else if (kind === 'place') this.clickPlace(name);
     else if (kind === 'figure') this.clickFigure(name);
   }
@@ -368,6 +391,7 @@ export class Game {
   tellClick([first, again]) {
     this.director.post(this.lastClick === first ? again : first, ANSWER);
     this.lastClick = first;
+    if (this.thought) this.thought.since = null;
   }
 
   clickFigure(name) {

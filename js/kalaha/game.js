@@ -20,8 +20,8 @@ const EVENTS = {
   childOut: [300019, MOVE], opponentOut: [300018, MOVE], player1Out: [300052, MOVE], player2Out: [300053, MOVE],
 };
 
-// Clicks that don't make a move: beside the holes, on the other's side, on the own store, on an empty hole. The
-// second number is for a click of the same kind as the one before.
+// Clicks that don't make a move: beside the holes, on the other's side, on the own store (for two players, on any
+// store), on an empty hole. The second number is for a click of the same kind as the one before.
 const CLICKS = {
   before: { beside: [9, 10], across: [9, 10], store: [9, 10], empty: [9, 10] },
   start: { beside: [16, 17], across: [300001, 300002], store: [300003, 300004], empty: [300005, 300006] },
@@ -36,9 +36,10 @@ const WAITS = {
   child: [[40000, 27], [80000, 28]],
 };
 
-const THINKING = { beginner: 900, expert: 400 };      // ms that the computer thinks at least, so that one can follow
+const PAUSE = 3000;                                   // ms that the computer waits before it moves
 const NEAR = 10;                                      // how far beside a hole a click still counts
 const REST = 500;                                     // after so many ms, a finger on a hole only counts its stones
+const TWICE = 500;                                    // ms: the same click again within that time is a double click
 const ABOUT_THE_TAG = 22030;                          // what one hears when the display is opened for the first time
 
 const KALAHA = {
@@ -63,6 +64,8 @@ export class Kalaha extends Game {
     });
   }
 
+  prepare() { this.phrase = null; }                    // what one hears about the tag
+
   makeTeacher(level) { return new Teacher(this.data, level, this.told); }
 
   // The board as it is now. Before a game, all stones are in the stores. before: see ../game.js. The stones fly then.
@@ -79,20 +82,22 @@ export class Kalaha extends Game {
   forget() {
     super.forget();
     this.unseen = null;            // the last move, if the teacher is still to have a look at it: see lookForAdvice()
+    this.played = null;            // the hole that somebody has just clicked to make that move, and when
   }
 
   // --- the computer and the teacher
 
   ask() { return this.think(this.match.position, this.match.level, this.match.each); }
 
-  notBefore(since) { return since + (this.match.expert ? THINKING.expert : THINKING.beginner); }
+  notBefore(since) { return since + PAUSE; }
 
   // It waits until all stones are where they belong, if a move has been made again.
   letComputerPlay() { if (!this.board.isReplaying) super.letComputerPlay(); }
 
   // When a move has passed the turn to the other player, and all is quiet, the teacher has a look at it, once: at the
-  // child's move, or at what the child could do now. If she has something to say, she makes a sign, and says it when she
-  // is clicked. She doesn't at the start, before another turn of the same player, or when a move has been taken back.
+  // child's move, or at what the child could do now. If she has something to say, she makes a sign, and says it when
+  // she is clicked. She doesn't at the start, before another turn of the same player, or when a move has been taken
+  // back.
   lookForAdvice() {
     const { match, teacher, unseen } = this;
     if (!unseen) return;
@@ -234,45 +239,48 @@ export class Kalaha extends Game {
       || (kind === 'place' && this.mayPlay(name));
   }
 
-  // Nobody can make a move before everything on the board is where it belongs, or when the game has been saved.
+  // When the game has been saved, nobody can make a move any more. But one doesn't have to wait until all stones lie:
+  // see click().
   mayPlay(place) {
-    return this.isGoing && !this.leaving && this.stage !== 'opponent' && !this.director.moving
-      && playable(this.match.position).includes(place);
+    return this.isGoing && !this.leaving && this.stage !== 'opponent' && playable(this.match.position).includes(place);
   }
 
+  // Whatever goes on, a click on the board or on a figure ends it: everybody is quiet, and all stones are in their
+  // place. Then it counts as usual. But one beside everything does nothing else, if there was something to end.
   click(target) {
-    const { board, director } = this, { kind, name } = target;
-    if (kind === 'counter' && !this.isAtDoor) { this.clickCounter(); return; }
-    // While a move is taken back or made again, a click ends that, and one beside everything does nothing else.
-    if (board.isReplaying && (kind === 'place' || kind === 'figure')) {
-      director.hush();
-      board.finish();
-      if (name === null) return;
-    }
-    super.click(target);
+    const { board, director, clock, played, phrase } = this, { kind, name } = target;
+    if (this.isAtDoor || !['place', 'figure', 'counter'].includes(kind)) { super.click(target); return; }
+    if (kind === 'place' && played && played.hole === name && clock.now - played.at < TWICE) return;
+    const isLate = !director.idle || board.isReplaying;
+    director.hush();
+    board.finish();
+    if (phrase) phrase.stop();
+    this.phrase = null;
+    if (kind === 'counter') this.clickCounter();
+    else if (name !== null || !isLate) super.click(target);
   }
 
-  // Everybody is quiet then, and all stones are in their place. But the teacher still has her look at the last move.
+  // The teacher still has her look at the last move then.
   clickCounter() {
-    const { board, told, sound } = this, { counter } = board;
-    this.director.hush();
-    board.finish();
+    const { board: { counter }, told, sound } = this;
     counter.toggle();
     if (!counter.follows || told.tag) return;
     told.tag = 1;                                              // the first time since the page was opened
-    sound.play(ABOUT_THE_TAG);
+    this.phrase = sound.play(ABOUT_THE_TAG);
   }
 
   // place: a hole, a store, or null.
   clickPlace(place) {
-    const { stage } = this;
-    // Whatever somebody still says or shows, the move begins at once.
-    if (this.mayPlay(place)) { this.director.hush(); this.playMove(place); return; }
+    if (this.mayPlay(place)) {
+      this.playMove(place);
+      this.played = { hole: place, at: this.clock.now };
+      return;
+    }
     if (place !== null) this.unseen = null;        // after that, the teacher says nothing about the last move
-    // While somebody talks and the computer waits for its turn, a click only ends the talk.
-    if (stage === 'opponent' && !this.director.idle) { this.director.hush(); return; }
-    const own = this.isGoing && place !== null && ownerOf(place) === this.match.position.player;
-    this.tellClick(CLICKS[stage][place === null ? 'beside' : !own ? 'across' : isStore(place) ? 'store' : 'empty']);
+    const { stage } = this, isOwn = this.isGoing && place !== null && ownerOf(place) === this.match.position.player;
+    const what = place === null ? 'beside' : isStore(place) && (isOwn || stage === 'two') ? 'store'
+      : isOwn ? 'empty' : 'across';
+    this.tellClick(CLICKS[stage][what]);
   }
 
   // The keys 1 to 6 are the holes from left to right.

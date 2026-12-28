@@ -2,11 +2,11 @@
 // how a move goes. The board shows it when its turn has come (see director.js), so it can be a little behind.
 
 import { below } from '../chance.js';
-import { lengthOf, pause, placeOn } from '../ways.js';
+import { lengthOf, placeOn } from '../ways.js';
 import { Counter, LEFT, RIGHT } from './counter.js';
-import { across, hop, jump, slide, sowing, toStore } from './flights.js';
+import { across, slide, sowing, toStore, upAndDown } from './flights.js';
 import { placeInHole, placeInStore } from './places.js';
-import { HOLES, STORES, isStore, opposite, ownerOf, totals } from './rules.js';
+import { HOLES, STORES, isStore, ownerOf, totals } from './rules.js';
 import { MANY } from './scenes.js';
 
 // What the board's behaviours in the game's tables mean. Several numbers mean the same here. Those that are
@@ -126,10 +126,9 @@ export class Board {
   // with its shadow, instead of flying across the board. sound: what one hears when it arrives, or null.
   send(stone, to, { side, quick = this.expert(), sound }) {
     const from = this.spotOf(stone), { x, y } = this.putDown(stone, to);
-    const way = quick ? jump(stone.flying ? null : from, [x, y], to) : across(from, [x, y], side);
+    const way = quick ? slide(stone.flying ? null : from, [x, y], to) : across(from, [x, y], side);
     stone.height = from[1];
-    this.fly(stone, way, to, { isThere: true, hasShadow: quick, landed: () => {
-      if (sound) this.play(sound);
+    this.fly(stone, way, to, { isThere: true, hasShadow: quick, sound, landed: () => {
       this.lineUp(this.stones.findIndex((there) => there.includes(stone)));          // it may have to go on from there
     } });
   }
@@ -144,7 +143,7 @@ export class Board {
     if (what) this[what](details); else this.complete();
   }
 
-  // The same at once, and without a sound.
+  // The same at once. One only hears that stones are picked up.
   settle(behaviour, details) {
     this.silent = true;
     this.perform(behaviour, { ...details, done: null });
@@ -186,37 +185,44 @@ export class Board {
     for (const hole of HOLES.flat()) this.fill(hole, each);
   }
 
-  // The highest stone goes to the nearest place.
+  // The highest stone goes to the nearest place. How it sounds there depends on how many stones have been there before
+  // the move.
   move({ move: { player, hole, path } }) {
     const stones = this.stones[hole].splice(0).sort(byHeight), quick = this.expert();
-    this.play(stones.length > 2 ? PICK_UP.many : PICK_UP.few);
+    const sounds = path.map((target) => soundOf(this.stones[target].length));
+    this.sound.play(stones.length > 2 ? PICK_UP.many : PICK_UP.few);
     stones.forEach((stone, i) => {
       const from = [stone.x, stone.y], target = path[i], { x, y } = this.putDown(stone, target);
-      this.fly(stone, quick ? slide([x, y], target, i * 100)
-        : sowing(player, hole % 7, i + 1, from, [x, y], this.middleOf(target)), target);
+      const way = quick ? slide(from, [x, y], target, i * 100) : sowing(player, hole % 7, i + 1, from, [x, y]);
+      this.fly(stone, way, target, { sound: sounds[i] });
     });
   }
 
-  capture({ move: { player, capture: { from: [last] } } }) { this.collect([opposite(last), last], player); }
-
-  // The stones that are left at the end belong to the player on whose side they are.
-  collectRest() {
-    const holes = [...this.stones.keys()].filter((place) => !isStore(place) && this.stones[place].length);
-    if (holes.length) this.collect(holes, ownerOf(holes[0])); else this.complete();
+  // The stone that captures the others goes first.
+  capture({ move: { player, capture: { from } } }) {
+    this.sound.play(PICK_UP.many);
+    this.collect(from, player);
   }
 
-  // All stones of these holes go to the player's store, in each hole the one in front first.
+  // The stones that are left at the end belong to the player on whose side they are. In the game from 1996, one only
+  // hears that they are picked up if there are some in the last hole.
+  collectRest() {
+    const left = HOLES.flat().filter((hole) => this.stones[hole].length);
+    if (!left.length) { this.complete(); return; }
+    if (HOLES.some((holes) => left.includes(holes[holes.length - 1]))) this.sound.play(PICK_UP.many);
+    for (const hole of left) this.collect([hole], ownerOf(hole));
+  }
+
+  // All stones of these holes go to the player's store at the same time, in each hole the highest one first. For
+  // experts, one after the other slides in.
   collect(holes, player) {
-    const store = STORES[player], quick = this.expert();
+    const store = STORES[player];
     let i = 0;
-    this.play(PICK_UP.many);
     for (const hole of holes) {
-      const stones = this.stones[hole].splice(0).sort(byLayer), own = ownerOf(hole) === player;
-      this.toFront(stones);
-      for (const stone of stones.reverse()) {
-        const from = [stone.x, stone.y], { x, y } = this.putDown(stone, store), wait = i++ * 100;
-        const way = quick ? slide([x, y], store, wait) : toStore(player, own, from, [x, y], this.middleOf(store));
-        this.fly(stone, way, store, { wait: quick ? 0 : wait, isThere: true, keepsLayer: true });
+      for (const stone of this.stones[hole].splice(0).sort(byHeight)) {
+        const from = [stone.x, stone.y], { x, y } = this.putDown(stone, store);
+        const way = this.expert() ? slide(from, [x, y], store, i++ * 100) : toStore(player, hole, from, [x, y]);
+        this.fly(stone, way, store, { isThere: true, sound: soundOf(this.stones[store].length + 1) });
       }
     }
   }
@@ -229,9 +235,8 @@ export class Board {
     this.play(PICK_UP.many);
     STORES.forEach((store, player) => {
       this.stones[store].splice(0).sort(byHeight).forEach((stone, i) => {
-        const place = [stone.x, stone.y], above = [stone.x, stone.y - 50];
-        const way = [...hop(place, above), pause(above, (i + 1) * 250), ...hop(above, place)];
-        this.fly(stone, way, store, { keepsLayer: true, landed: () => this.play(soundOf(++counted[player])) });
+        const way = upAndDown([stone.x, stone.y], (i + 1) * 250);
+        this.fly(stone, way, store, { keepsLayer: true, sound: soundOf(i + 1), landed: () => { counted[player]++; } });
       });
     });
   }
@@ -266,15 +271,17 @@ export class Board {
 
   // Lets a stone fly to where it has been put down. Until then, it lies where the way starts. One that is in the air
   // already arrives where it was going first. isThere: whether it already counts as one that lies there. hasShadow:
-  // stones that take off have none, but one that has only just arrived has it all the same. landed() is called when it
-  // gets there. The stone comes to the front, unless it keepsLayer.
+  // stones that take off have none, but one that has only just arrived has it all the same. sound: what one hears when
+  // it gets there, or null. landed() is called then. The stone comes to the front, unless it keepsLayer.
   fly(stone, way, place, {
-    wait = 0, isThere = false, hasShadow = this.expert(), keepsLayer = false,
-    landed = () => this.dropped(place, isThere ? null : stone),
-  } = {}) {
+    isThere = false, hasShadow = this.expert(), keepsLayer = false, sound,
+    landed = () => this.lineUp(place, isThere ? null : stone),
+  }) {
     const { now } = this.clock, last = [...this.flights].filter((one) => one.stone === stone).pop();
-    const start = (last ? last.end : now) + wait, end = start + lengthOf(way);
-    const flight = { stone, way, place, start, end, isThere, hasShadow: hasShadow || last !== undefined, landed };
+    const start = last ? last.end : now, end = start + lengthOf(way);
+    const flight = {
+      stone, way, place, start, end, isThere, hasShadow: hasShadow || last !== undefined, sound, landed,
+    };
     stone.flying++;
     this.stones[place].push(stone);
     flight.off = this.clock.after(end - now, () => this.land(flight));
@@ -285,6 +292,7 @@ export class Board {
   land(flight) {
     this.flights.delete(flight);
     flight.stone.flying--;
+    if (flight.sound) this.play(flight.sound);
     flight.landed();
     if (!this.flights.size && this.task) this.complete();
   }
@@ -300,15 +308,9 @@ export class Board {
     return flight ? placeOn(flight.way, this.clock.now - flight.start) : [stone.x, stone.y];
   }
 
-  // newest: a stone that has been sown.
-  dropped(place, newest) {
-    this.play(soundOf(this.lying(place).length));
-    this.lineUp(place, newest);
-  }
-
   // When a stone lands in the savannah or in the village, the stones of that place get in line, by the heights that
-  // they have now, and go behind everything else, also those that are still flying there. But the newest one stays in
-  // front of everything until another one comes.
+  // they have now, and go behind everything else, also those that are still flying there. But the newest one, if it has
+  // been sown, stays in front of everything until another one comes.
   lineUp(place, newest = null) {
     if (!this.scene.sorts) return;
     const there = this.present(place).filter((stone) => stone !== newest);
@@ -404,8 +406,8 @@ function endOf(moves) {
   return { isEnd, left: isEnd ? HOLES.flat().flatMap((hole) => Array(stones[hole]).fill(hole)) : [] };
 }
 
-// The more stones there are, the duller it sounds when another one comes.
-function soundOf(count) { return DROP[Math.min(DROP.length - 1, Math.ceil(Math.log2(count)))]; }
+// The more stones there are, the duller it sounds when one lands.
+function soundOf(count) { return DROP[Math.min(DROP.length - 1, Math.ceil(Math.log2(Math.max(1, count))))]; }
 
 const byHeight = (one, other) => one.y - other.y;          // from top to bottom
 const byLayer = (one, other) => one.layer - other.layer;   // from back to front
