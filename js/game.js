@@ -102,10 +102,12 @@ export class Game {
   prepare() {}
 
   // Goes on with the game that was saved. If there is none, somebody says hello first, and then one can choose. For two
-  // players, the teacher says hello, and then she holds up the sign that shows whose turn it is.
+  // players, the teacher says hello, and then she holds up the sign that shows whose turn it is. She does so from then
+  // on, as if somebody had made a move already.
   begin() {
     const { match } = this;
     if (!match) this.welcoming = true;
+    if (match && match.two) match.moved = true;
     this.tell(!match ? 'noGame' : match.two ? 'greetTwo'
       : match.position.player === CHILD ? 'childsTurn' : 'opponentsTurn');
   }
@@ -465,8 +467,8 @@ export class Game {
     const { match, kind } = this;
     switch (button) {
       case 'leave':
-        if (this.isGoing && match.moved) { this.open(new Panel(this, kind.save)); break; }
-        this.match = null;               // nobody has made a move, so there is nothing to keep
+        if (this.isGoing && match.past.length) { this.open(new Panel(this, kind.save)); break; }
+        this.match = null;               // there is no move in it, or not any more, so there is nothing to keep
         this.save();
         this.sayGoodbye('leave');
         break;
