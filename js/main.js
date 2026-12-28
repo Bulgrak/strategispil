@@ -98,7 +98,7 @@ async function takeFile(file) {
     if (!Object.values(GAMES).every(({ has }) => has(data))) throw new NotTheGame('cd');
     try {
       await keepGameData(source, (done) => { element('progress').value = done; });
-      data = await storedGameData() || data;                 // a phone may not give the file itself any more
+      data = await storedGameData(data.piece) || data;       // a phone may not give the file itself any more
     } catch (error) { console.error(error); problem = TEXTS.notKept; }
     await prepare(data, problem);
   } catch (error) {
@@ -126,12 +126,17 @@ async function openStart(problem, anew) {
   await loadMenu(page.data);
   const kept = memory.load(LAST), last = Object.keys(GAMES).includes(kept) ? kept : 'kalaha';
   const { match } = memory.load(last) || {}, wasGoing = Boolean(match) && !match.over;
+  // Meanwhile, somebody may have played in another window. Then this isn't what went wrong.
+  if (anew && memory.texts.get(last) !== stuck) { anew = null; problem = TEXTS.wrong; }
   if (wasGoing) {
-    await load(last);
-    try { putGame(last); } catch (error) { console.error(error); }
+    try {
+      await load(last);
+      putGame(last);
+    } catch (error) { console.error(error); openMenu(); }                        // there are still the other games
   } else openMenu();
   memory.save(LAST, last);                                 // so one finds out at once whether anything is kept
-  showStart(problem || (wasGoing && !page.game.isGoing ? TEXTS.lost : ''), anew);
+  if (wasGoing && !page.game.isGoing) problem ||= page.name === null ? TEXTS.wrong : TEXTS.lost;
+  showStart(problem, anew);
 }
 
 let fresh = null;                        // what the button for beginning anew does, if there is one: { name, way }
@@ -149,6 +154,7 @@ function put(game, name, title) {
   if (page.game) page.game.close();
   Object.assign(page, { game, name });
   canvas.setAttribute('aria-label', title);
+  page.stage.shown = null;             // all of it is drawn: the last picture may not have got as far as the screen
   draw();
 }
 

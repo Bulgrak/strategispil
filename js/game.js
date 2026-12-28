@@ -147,6 +147,8 @@ export class Game {
 
   // Prepares the scene of a level. The figures go on with what they do if it is the same as before.
   enter(level) {
+    // Another version may have kept one of its own. In Mølle, the computer would look for a move for ever there.
+    if (!LEVELS.includes(level)) throw new Error(`There is no level ${level}`);
     const { data, clock, sound, kind } = this, scene = kind.sceneOf(level, this.match || this.choice);
     if (this.director) this.director.hush();
     if (scene !== this.scene) {

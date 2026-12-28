@@ -29,6 +29,8 @@ export class Memory {
   save(name, value) {
     const text = JSON.stringify(value), isNews = this.isKept;
     this.texts.set(name, text);
+    // The browser has got it already. If there is something else now, another window has gone on with it.
+    if (text === this.seen.get(name) && this.read(name) !== null) { this.unkept.delete(name); return; }
     try {
       if (this.useless.has(name)) this.storage.setItem(OURS + name + '.aside', this.seen.get(name));
       this.useless.delete(name);

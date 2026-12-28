@@ -22,8 +22,9 @@ export async function keepGameData(source, progress) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
-// Promises the stored data file as GameData, or null if there is none.
-export async function storedGameData() {
+// Promises the stored data file as GameData, or null if there is none. instead(n), if there is such a thing, promises
+// the n-th piece when it can't be read here.
+export async function storedGameData(instead = null) {
   let database = open();
   // A phone can lose the connection to it, for example while the page is in the background. Whoever notices it first
   // opens it again for all.
@@ -33,11 +34,12 @@ export async function storedGameData() {
   };
   const size = await get('size');
   if (!size) { (await database).close(); return null; }
-  return new GameData(size, async (n) => {
+  const stored = async (n) => {
     const piece = await get(n);
     if (!piece) throw new Error('A piece of the game\'s data is missing');
     return piece;
-  }).open();
+  };
+  return new GameData(size, instead ? (n) => stored(n).catch(() => instead(n)) : stored).open();
 }
 
 export async function forgetGameData() {
