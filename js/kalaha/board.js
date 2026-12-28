@@ -297,8 +297,8 @@ export class Board {
     if (!this.flights.size && this.task) this.complete();
   }
 
-  // Whether stones still fly because a move has been taken back or made again.
-  get isReplaying() { return this.flights.size > 0 && !this.task; }
+  // Whether stones still fly because a move has been taken back or made again. The director knows nothing of that.
+  get isBusy() { return this.flights.size > 0 && !this.task; }
 
   // The flight that a stone is on, or waits for, if there is one.
   flightOf(stone) { return [...this.flights].find((one) => one.stone === stone); }

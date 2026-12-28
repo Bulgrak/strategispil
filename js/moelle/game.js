@@ -42,16 +42,13 @@ const CLICKS_OF_TWO = {
 };
 
 const WAITS = {
-  before: [[40000, 6], [80000, 7], [120000, 8]],
-  start: [[40000, 13], [80000, 14], [120000, 15]],
-  placing: [[40000, 100006], [80000, 100007]],
-  moving: [[40000, 100010], [80000, 100011]],
-  taking: [[40000, 100062], [80000, 100063]],
+  before: [6, 7, 8], start: [13, 14, 15],
+  placing: [100006, 100007], moving: [100010, 100011], taking: [100062, 100063],
 };
 
 const MOELLE = {
   choice: { level: 1, expert: false, leap: false },
-  sceneOf, figures: FIGURES, board: 1005, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS, waitAgain: 40000,
+  sceneOf, figures: FIGURES, board: 1005, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 16000, light: 15080 }, choices: CHOICES, save: SAVE,
   others: [['IMG ', 15000, 16999], ['IMA ', 15000, 15999]],
 };
@@ -121,8 +118,7 @@ export class Moelle extends GameByHand {
     }
   }
 
-  // It also waits for a piece that goes to its place again.
-  letComputerPlay() { if (!this.isHeld && !this.board.isBusy) super.letComputerPlay(); }
+  letComputerPlay() { if (!this.isHeld) super.letComputerPlay(); }
 
   ask() { return this.think(this.match.position, this.match.level); }
 
@@ -149,6 +145,7 @@ export class Moelle extends GameByHand {
     match.position = move.after;
     match.over = move.winner !== null;
     this.forget();
+    this.startAfresh();
     this.tellMove(move, dropped);
     if (match.over) this.end(move); else this.tellMore(move);
     match.last = { player: move.player, from: move.from, to: move.to };

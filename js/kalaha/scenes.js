@@ -7,6 +7,11 @@ export function sceneOf(level) { return SCENES[level <= 5 ? 0 : level <= 8 ? 1 :
 // Sounds in the background: which one, and after how many seconds at least and at most it comes again.
 const NOISES = [[22008, 60, 150], [22009, 40, 160], [22010, 50, 120], [22011, 100, 240], [22013, 70, 150]];
 
+// The signs that the teacher holds up in a game for two. Her behaviours: it is the turn of player 1 or 2 now (next), or
+// one of them has won (won). Her animations: the sign of each player comes up (raised), or she turns it to that side
+// (turned).
+const SIGNS = { next: [301037, 301038], won: [301042, 301043], raised: [18121, 18122], turned: [18124, 18123] };
+
 // figures: from back to front, and how far off the places in their animations they are.
 // places: the holes and stores, in the order of the rules (rules.js). A hole: the corners of its rectangle (left,
 // top, right, bottom). A store: the two ends of the line along which its stones lie. Then for both the point that
@@ -17,7 +22,7 @@ export const SCENES = [
   {
     name: 'savannah',
     background: 22000,
-    figures: [{ kind: 'boy', shift: [0, 0] }, { kind: 'hyena', shift: [0, -32] }],
+    figures: [{ kind: 'boy', shift: [0, 0] }, { kind: 'hyena', shift: [0, -32], signs: SIGNS }],
     opponent: 'boy', teacher: 'hyena',
     stones: { few: { picture: 22004, grid: [15, 10] }, many: { picture: 22010, grid: [12, 8] } },
     sorts: true,
@@ -35,7 +40,7 @@ export const SCENES = [
   {
     name: 'village',
     background: 22001,
-    figures: [{ kind: 'hyena', shift: [0, 0] }, { kind: 'villager', shift: [0, 0] }],
+    figures: [{ kind: 'hyena', shift: [0, 0], signs: SIGNS }, { kind: 'villager', shift: [0, 0] }],
     opponent: 'villager', teacher: 'hyena',
     stones: { few: { picture: 22016, grid: [12, 8] }, many: { picture: 22022, grid: [10, 6] } },
     sorts: true,
@@ -56,7 +61,11 @@ export const SCENES = [
     // Only parts of these figures are drawn, over the background. For clicks there are pictures of their whole shape.
     figures: [
       { kind: 'animal', shift: [0, 0], shape: { picture: 22191, x: 46, y: 51 } },
-      { kind: 'helper', shift: [0, 0], shape: { picture: 22192, x: 265, y: 61 } },
+      {
+        kind: 'helper', shift: [0, 0], shape: { picture: 22192, x: 265, y: 61 },
+        // In its table, those that are turned are the wrong way round. The program from 1996 has them like this, too.
+        signs: { next: [304007, 304008], won: [304027, 304028], raised: [21008, 21009], turned: [21042, 21043] },
+      },
     ],
     opponent: 'animal', teacher: 'helper',
     stones: { few: { picture: 22028, grid: [12, 12] }, many: { picture: 22034, grid: [10, 10] } },
@@ -80,21 +89,30 @@ export const BOARD_TABLES = 0x1999;
 // From this many stones a hole on, the smaller ones are used.
 export const MANY = 5;
 
-// The figures. behaviours: the numbers of their behaviours start with this one. pose: the one they start in.
-// animations: the tables with what they can do. tables: those with what they do by themselves, what they say when
-// they are clicked, and, for each level, what they say and do in the game (see director.js). gestures: the behaviours
-// that a click doesn't bring again.
+// The figures. behaviours: the numbers of their behaviours start with this one. pose: the one they start in, with the
+// last picture of the animation first. usual: the poses that they are in unless they hold up a sign. up, down: for a
+// teacher, the pose with a sign for two players, and the one after that. animations: the tables with what they can do.
+// tables: those with what they do by themselves, what they say when they are clicked, and, for each level, what they
+// say and do in the game (see director.js). gestures: the behaviours that a click doesn't bring again.
 export const FIGURES = {
-  boy: { behaviours: 300, pose: 1, animations: 0x1449, tables: 0x1F99, gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18] },
+  boy: {
+    behaviours: 300, pose: 1, first: 17010, usual: [1, 2, 3], animations: 0x1449, tables: 0x1F99,
+    gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18],
+  },
   hyena: {
-    behaviours: 301, pose: 2, animations: 0x1459, tables: 0x2099,
+    behaviours: 301, pose: 1, first: 18008, usual: [1, 2, 3], up: 8, down: 2, animations: 0x1459, tables: 0x2099,
     gestures: [1, 2, 3, 5, 14, 26, 27, 28, 35, 36, 37, 38, 73, 82],
   },
   villager: {
-    behaviours: 302, pose: 1, animations: 0x1469, tables: 0x2199, gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18, 23],
+    behaviours: 302, pose: 1, first: 19006, usual: [1, 2, 3], animations: 0x1469, tables: 0x2199,
+    gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18, 23],
   },
-  animal: { behaviours: 303, pose: 1, animations: 0x1479, tables: 0x2299, gestures: [1, 2, 3, 4, 9, 11, 14, 16, 18] },
+  animal: {
+    behaviours: 303, pose: 1, first: 22007, usual: [1], animations: 0x1479, tables: 0x2299,
+    gestures: [1, 2, 3, 4, 9, 11, 14, 16, 18],
+  },
   helper: {
-    behaviours: 304, pose: 1, animations: 0x1489, tables: 0x2399, gestures: [1, 2, 3, 4, 7, 8, 9, 14, 26, 29, 31],
+    behaviours: 304, pose: 1, first: 21010, usual: [1], up: 4, down: 1, animations: 0x1489, tables: 0x2399,
+    gestures: [1, 2, 3, 4, 7, 8, 9, 14, 26, 29, 31],
   },
 };

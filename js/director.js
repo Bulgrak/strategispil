@@ -40,10 +40,12 @@ const single = (behaviour) => ({ event: null, behaviour, loud: true });
 export class Director {
   // actors: who carries out the behaviours, by the first digits of their numbers: { 300: a figure, 1205: the board }.
   // They have perform(behaviour, details) and finish(). The board, where steps leave something behind, also has
-  // settle(behaviour, details), which does the same at once. Those that can be clicked have mayRepeat(behaviour) and
-  // answers. expert(): whether an expert plays. signs: what the teacher has to say, see readSigns.
+  // settle(behaviour, details), which does the same at once. The figures, which can be clicked, have
+  // mayRepeat(behaviour), answers, isAlone, goBack(atOnce) and skip(behaviour), see figure.js. expert(): whether an
+  // expert plays. signs: what the teacher has to say, see readSigns.
   constructor(clock, steps, actors, expert, signs = []) {
     Object.assign(this, { clock, steps, actors, expert, signs });
+    this.figures = Object.values(actors).filter(({ mayRepeat }) => mayRepeat);
     this.queue = [];          // events that wait
     this.chain = null;        // the chain that runs
     this.interrupted = null;  // a chain that goes on later
@@ -88,12 +90,6 @@ export class Director {
     return queue.some(({ priority }) => priority === MOVE) || steps.some((step) => this.actorOf(step).settle);
   }
 
-  // Whether somebody could do something of their own accord just now.
-  allows(loud) {
-    const running = this.chain ? [...this.chain.running.values()] : [];
-    return running.length < 2 && !(loud && running.some((step) => step.loud));
-  }
-
   // Has to be called again and again. Starts what is due.
   tick() {
     for (;;) {
@@ -127,7 +123,21 @@ export class Director {
   }
 
   begin({ event, priority, details, first }) {
-    return { priority, details, steps: this.plan(event, first), next: 0, running: new Map(), started: 0, cued: -1 };
+    const steps = this.plan(event, first);
+    if (event !== null) this.prepare(steps, priority);
+    return { priority, details, steps, next: 0, running: new Map(), started: 0, cued: -1 };
+  }
+
+  // Nobody does anything of their own accord any more when it goes on with an event. After a move, nobody says again
+  // what they have said before it, and signs go down. But those who have something to do in this chain see to that
+  // themselves.
+  prepare(steps, priority) {
+    for (const figure of this.figures) {
+      if (figure.isAlone) figure.finish();
+      if (priority !== MOVE || steps.some((step) => this.actorOf(step) === figure)) continue;
+      this.words.delete(figure);
+      figure.goBack(true);
+    }
   }
 
   // Draws the steps of a chain by lot. That is done before it starts.
@@ -204,12 +214,12 @@ export class Director {
     for (const actor of actors) actor.finish();
   }
 
-  // Carries out the rest of a chain at once. Only what changes the board matters then.
+  // Carries out the rest of a chain at once. Only what changes the board matters then, and whose turn it is.
   settle(chain) {
     this.cutShort(chain);
     for (const step of chain.steps.slice(chain.next)) {
       const actor = this.actorOf(step);
-      if (actor.settle) actor.settle(step.behaviour, chain.details);
+      if (actor.settle) actor.settle(step.behaviour, chain.details); else actor.skip(step.behaviour);
     }
   }
 

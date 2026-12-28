@@ -8,7 +8,7 @@ export function sceneOf(level) { return SCENES[level <= 5 ? 0 : level <= 8 ? 1 :
 
 const around = ([x, y], spread) => [x - spread + below(2 * spread + 1), y - spread + below(2 * spread + 1)];
 
-// figures: from back to front, and how far off the places in their animations they are.
+// figures: from back to front, and how far off the places in their animations they are. signs: as in kalaha/scenes.js.
 // places: the middle of each place, in the order of the rules (rules.js). piles: where a player's i-th piece lies
 // before it is on the board. In the village, those of player 1 are in a barrel. pieces: which kind they are, see
 // pieces.js. noises: sounds in the background, and after how many seconds at least and at most they come again.
@@ -16,7 +16,13 @@ export const SCENES = [
   {
     name: 'village',
     background: 15000,
-    figures: [{ kind: 'woman', shift: [0, 0] }, { kind: 'seagull', shift: [-5, 105] }],
+    figures: [
+      { kind: 'woman', shift: [0, 0] },
+      {
+        kind: 'seagull', shift: [-5, 105],
+        signs: { next: [79, 80], won: [81, 82], raised: [12116, 12117], turned: [12119, 12118] },
+      },
+    ],
     opponent: 'woman', teacher: 'seagull',
     pieces: 'shells',
     noises: [[15008, 60, 120], [15009, 70, 140], [15010, 80, 160]],
@@ -30,7 +36,13 @@ export const SCENES = [
   {
     name: 'ship',
     background: 15001,
-    figures: [{ kind: 'seagull', shift: [0, 0] }, { kind: 'viking', shift: [0, 0] }],
+    figures: [
+      {
+        kind: 'seagull', shift: [0, 0],
+        signs: { next: [85, 86], won: [87, 88], raised: [12123, 12124], turned: [12126, 12125] },
+      },
+      { kind: 'viking', shift: [0, 0] },
+    ],
     opponent: 'viking', teacher: 'seagull',
     pieces: 'coins',
     noises: [[15018, 40, 80], [15019, 30, 60], [15020, 50, 100], [15021, 60, 120], [15035, 70, 140]],
@@ -44,7 +56,13 @@ export const SCENES = [
   {
     name: 'carved board',
     background: 15002,
-    figures: [{ kind: 'face', shift: [0, 0] }, { kind: 'carving', shift: [0, 0] }],
+    figures: [
+      { kind: 'face', shift: [0, 0] },
+      {
+        kind: 'carving', shift: [0, 0],
+        signs: { next: [4027, 4026], won: [4030, 4031], raised: [14008, 14009], turned: [14043, 14042] },
+      },
+    ],
     opponent: 'face', teacher: 'carving',
     pieces: 'stones',
     noises: [],
@@ -60,26 +78,26 @@ export const SCENES = [
 // The first of the tables that say what the board does in the game. There is one for each level.
 export const BOARD_TABLES = 0x1989;
 
-// The figures, as in kalaha/scenes.js.
+// The figures, as in kalaha/scenes.js. atFirst: the poses that the woman chooses from while nobody has made a move.
 export const FIGURES = {
   woman: {
-    behaviours: 1, pose: 2, animations: 0x1398, tables: 0x1489,
+    behaviours: 1, pose: 2, first: 11021, usual: [1, 2, 3], atFirst: [2, 3], animations: 0x1398, tables: 0x1489,
     gestures: [1, 2, 3, 4, 10, 12, 24, 25, 34, 35, 36, 38, 51],
   },
   seagull: {
-    behaviours: 0, pose: 1, animations: 0x13A8, tables: 0x1589,
+    behaviours: 0, pose: 1, first: 12002, usual: [1, 2, 3], up: 8, down: 2, animations: 0x13A8, tables: 0x1589,
     gestures: [1, 2, 3, 4, 73, 79, 80, 83, 84, 85, 86],
   },
   viking: {
-    behaviours: 2, pose: 1, animations: 0x13B8, tables: 0x1689,
+    behaviours: 2, pose: 1, first: 10004, usual: [1, 2, 3], animations: 0x13B8, tables: 0x1689,
     gestures: [1, 2, 3, 4, 8, 10, 13, 14, 22, 27, 28, 33],
   },
   face: {
-    behaviours: 3, pose: 1, animations: 0x13C8, tables: 0x1789,
+    behaviours: 3, pose: 1, first: 13016, usual: [1], animations: 0x13C8, tables: 0x1789,
     gestures: [1, 2, 3, 4, 9, 23, 24, 25, 33, 34],
   },
   carving: {
-    behaviours: 4, pose: 1, animations: 0x13D8, tables: 0x1889,
+    behaviours: 4, pose: 1, first: 14010, usual: [1], up: 4, down: 1, animations: 0x13D8, tables: 0x1889,
     gestures: [1, 2, 3, 4, 22, 26, 27, 33, 40],
   },
 };

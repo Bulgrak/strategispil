@@ -19,7 +19,7 @@ export class GameByHand extends Game {
   tick(ms) {
     super.tick(ms);
     this.hand.tick();
-    if (this.hand.isBusy) this.quiet = 0;
+    if (this.hand.isBusy) this.wake();
   }
 
   targetOnBoard(x, y, slack) {
@@ -39,6 +39,7 @@ export class GameByHand extends Game {
     // Whatever goes on, a click on the board or on a figure ends it.
     const isLate = !director.idle || board.isBusy, goal = isLate ? this.goal : null;
     if (isLate) { director.hush(); board.finish(); }
+    this.endHabits();
     if (kind === 'board') hand.press([x, y], slack, { isLate, goal });
   }
 
@@ -48,6 +49,7 @@ export class GameByHand extends Game {
     if (!this.hand.isBusy) { super.release(); return; }
     this.held = null;
     this.hand.release();
+    this.wake();
   }
 
   cancel() {

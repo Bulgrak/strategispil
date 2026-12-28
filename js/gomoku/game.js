@@ -24,17 +24,13 @@ const CLICKS = {
   two: { beside: [30, 30], board: [29, 29] },
 };
 
-const WAITS = {
-  before: [[40000, 6], [80000, 7], [120000, 8]],
-  start: [[40000, 13], [80000, 14], [120000, 15]],
-  child: [[40000, 27], [80000, 28]],
-};
+const WAITS = { before: [6, 7, 8], start: [13, 14, 15], child: [27, 28] };
 
 const PAUSE = 3000;                    // ms that the computer waits at least when all is quiet
 
 const GOMOKU = {
   choice: { level: 1, expert: false, size: 12 },
-  sceneOf, figures: FIGURES, board: 1105, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS, waitAgain: 40000,
+  sceneOf, figures: FIGURES, board: 1105, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 30000, light: 29232 }, choices: CHOICES, save: SAVE,
   others: [['IMG ', 29000, 30999], ['IMA ', 29000, 29999]],
   animations: [29000, 29001, 29002],
@@ -51,10 +47,7 @@ export class Gomoku extends GameByHand {
   makeBoard(scene) {
     return new Board(this, scene, {
       expert: () => this.isExpert,
-      hand: () => {
-        const opponent = this.figures.get(scene.opponent), { pose } = opponent.busy || opponent;
-        return scene.hands && scene.hands[pose];
-      },
+      hand: () => scene.hands && scene.hands[this.figures.get(scene.opponent).pose],
       pointTo: (button, ms) => this.toolbar.pointTo(button, ms),
     });
   }
@@ -72,9 +65,6 @@ export class Gomoku extends GameByHand {
   }
 
   // --- the computer and the teacher
-
-  // It waits until a stone that has been put on the board again isn't lit any more.
-  letComputerPlay() { if (!this.board.isBusy) super.letComputerPlay(); }
 
   ask() { return this.think(this.match.position, this.match.level); }
 
@@ -105,6 +95,7 @@ export class Gomoku extends GameByHand {
     match.position = move.after;
     match.over = move.over;
     this.forget();
+    this.startAfresh();
     if (isOpponent) this.tell('opponentPuts', { move }); else this.board.put(place, move.player);
     if (match.over) this.end(move);
     else if (match.two) this.tellWhoIsNext();

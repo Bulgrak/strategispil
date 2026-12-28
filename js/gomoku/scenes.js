@@ -11,7 +11,8 @@ const still = SIZES.map(() => [0, 0]);
 // background: the picture with the smallest board. The others follow it. corners: for each size, where the first square
 // is, by its upper left corner. shift, for a figure: by how much it is moved, for each size. stones: what they are
 // like, see stones.js. noises: sounds in the background, and after how many seconds at least and at most they come
-// again. hands: where the opponent's hand is when he lets go of a stone, by the pose that he is in.
+// again. hands: where the opponent's hand is when he lets go of a stone, by the pose that he is in. signs: as in
+// kalaha/scenes.js.
 const SCENES = [
   {
     name: 'painting',
@@ -27,6 +28,7 @@ const SCENES = [
       {
         kind: 'monkey',
         shift: [[0, 0], [0, 0], [0, -1], [0, -2], [0, 0], [0, 0], [0, -9], [0, 0], [0, -6], [0, 0]],
+        signs: { next: [103024, 103025], won: [103027, 103028], raised: [25102, 25101], turned: [25103, 25104] },
       },
     ],
     opponent: 'samurai', teacher: 'monkey',
@@ -44,6 +46,7 @@ const SCENES = [
       {
         kind: 'monkey',
         shift: [[0, -6], [0, -6], [0, -8], [0, -5], [0, -5], [0, -5], [0, -6], [0, -6], [0, -6], [0, -6]],
+        signs: { next: [103062, 103063], won: [103064, 103065], raised: [25109, 25108], turned: [25110, 25111] },
       },
     ],
     opponent: 'geisha', teacher: 'monkey',
@@ -57,7 +60,13 @@ const SCENES = [
     corners: [
       [42, 122], [44, 123], [43, 122], [44, 123], [42, 121], [43, 121], [42, 121], [42, 121], [42, 121], [39, 118],
     ],
-    figures: [{ kind: 'dragon', shift: still }, { kind: 'turtle', shift: still }],
+    figures: [
+      { kind: 'dragon', shift: still },
+      {
+        kind: 'turtle', shift: still,
+        signs: { next: [104019, 104020], won: [104025, 104026], raised: [28008, 28009], turned: [28041, 28040] },
+      },
+    ],
     opponent: 'dragon', teacher: 'turtle',
     stones: 'sparks',
     noises: [],
@@ -74,7 +83,7 @@ export function sceneOf(level, { size }) {
     const middle = (first, i) => first + (square >> 1) + i * apart;
     made.set(key, {
       ...all, size, apart, background: all.background + number,
-      figures: all.figures.map(({ kind, shift }) => ({ kind, shift: shift[number] })),
+      figures: all.figures.map((figure) => ({ ...figure, shift: figure.shift[number] })),
       columns: Array.from({ length: size }, (_, i) => middle(left, i)),        // the middles of the squares
       rows: Array.from({ length: size }, (_, i) => middle(top, i)),
     });
@@ -88,23 +97,23 @@ export const BOARD_TABLES = 0x19A9;
 // The figures, as in moelle/scenes.js.
 export const FIGURES = {
   samurai: {
-    behaviours: 100, pose: 1, animations: 0x13FA, tables: 0x1AA9,
+    behaviours: 100, pose: 1, first: 24014, usual: [1, 2, 3], animations: 0x13FA, tables: 0x1AA9,
     gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18, 35],
   },
   geisha: {
-    behaviours: 101, pose: 1, animations: 0x140A, tables: 0x1BA9,
+    behaviours: 101, pose: 1, first: 26014, usual: [1, 2, 3], animations: 0x140A, tables: 0x1BA9,
     gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18, 35],
   },
   dragon: {
-    behaviours: 102, pose: 1, animations: 0x141A, tables: 0x1CA9,
+    behaviours: 102, pose: 1, first: 27007, usual: [1], animations: 0x141A, tables: 0x1CA9,
     gestures: [1, 2, 3, 4, 8, 9, 11, 14, 16, 18],
   },
   monkey: {
-    behaviours: 103, pose: 2, animations: 0x142A, tables: 0x1DA9,
+    behaviours: 103, pose: 2, first: 25023, usual: [1, 2, 3], up: 8, down: 2, animations: 0x142A, tables: 0x1DA9,
     gestures: [1, 2, 3, 4, 9, 14, 24, 25, 58, 61, 62, 63],
   },
   turtle: {
-    behaviours: 104, pose: 1, animations: 0x143A, tables: 0x1EA9,
+    behaviours: 104, pose: 1, first: 28010, usual: [1], up: 4, down: 1, animations: 0x143A, tables: 0x1EA9,
     gestures: [1, 2, 3, 4, 14, 19, 20, 27, 28],
   },
 };

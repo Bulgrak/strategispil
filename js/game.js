@@ -23,6 +23,9 @@ const EVENTS = {
 };
 const CLICKS_ON_FIGURES = { opponent: 48, teacher: 49 };       // before a game
 
+const WAIT = 40000;            // ms: when nothing has happened for so long, somebody says something, and then again
+const BREAK = 180000;          // ms: when nobody has touched anything for so long, everything stands still
+
 // Another click on the same spot within so many ms is the second half of a double click. spot: how many pixels it may
 // be off, besides what a finger may be off.
 const TWICE = { ms: 500, spot: 4 };
@@ -54,8 +57,8 @@ export async function loadGame(data, { figures, choices, others, animations = []
 //   sceneOf(level, choice), figures: see scenes.js of each game
 //   board, boardTables: the first digits of the board's behaviours, and the first of its tables (one for each level)
 //   events: like EVENTS above
-//   waits: if nothing happens for a while, somebody says something: { stage: [[ms, event], ...] }, by the time since
-//     the last touch. The last one comes again and again, after waitAgain ms.
+//   waits: if nothing happens for a while, somebody says something: { stage: [event, ...] }. The last one comes again
+//     and again.
 //   toolbar, choices, save: what the toolbar and the panels look like
 // Besides, these methods: makeBoard(scene), makeTeacher(level) (see hints.js), newMatch(), show(before),
 // stateOf(match), ask(), notBefore(since), playMove(move), targetOnBoard(x, y, slack) and clickPlace(name). show() lets
@@ -80,26 +83,31 @@ export class Game {
     this.onPanel = null;         // where a panel has been pressed last, and when
     this.welcoming = false;      // while somebody says hello: then the choices come, see begin()
     this.leaving = false;        // while somebody says goodbye
+    this.isForTwo = Boolean(this.match && this.match.two);         // also after the game, see figure.js
+    this.time = 0;               // ms, also those in which everything stands still
+    this.isAsleep = false;       // whether it does because nobody has touched anything for a long time
+    this.touched = 0;            // when somebody has done that last
     this.prepare();
     this.forget();
+    // Until the first touch, one hears what one hears before a game, also when a saved one goes on.
+    this.waitAnew('before');
     this.enter(this.match ? this.match.level : this.choice.level);
     this.show();
+    // What has been said in it counts for this page, too.
+    for (const [event, count] of Object.entries(this.match ? this.match.told : {})) {
+      told[event] = Math.max(told[event] || 0, count);
+    }
   }
 
   prepare() {}
 
-  // Goes on with the game that was saved. If there is none, somebody says hello first, and then one can choose.
+  // Goes on with the game that was saved. If there is none, somebody says hello first, and then one can choose. For two
+  // players, the teacher says hello, and then she holds up the sign that shows whose turn it is.
   begin() {
     const { match } = this;
-    if (!match) {
-      this.tell('noGame');
-      this.welcoming = true;
-    } else if (match.two) {
-      this.tell('greetTwo');
-      this.tellWhoIsNext(TALK);
-    } else {
-      this.tell(match.position.player === CHILD ? 'childsTurn' : 'opponentsTurn');
-    }
+    if (!match) this.welcoming = true;
+    this.tell(!match ? 'noGame' : match.two ? 'greetTwo'
+      : match.position.player === CHILD ? 'childsTurn' : 'opponentsTurn');
   }
 
   // Prepares the scene of a level. The figures go on with what they do if it is the same as before.
@@ -109,12 +117,16 @@ export class Game {
     if (scene !== this.scene) {
       this.stop();
       this.scene = scene;
+      const isNew = () => !this.isGoing || !this.match.moved;
+      const about = {
+        isNew, isForTwo: () => this.isForTwo,
+        next: () => (this.isForTwo && !isNew() && !this.leaving ? this.match.position.player : null),
+      };
       this.figures = new Map(scene.figures
-        .map((place) => [place.kind, new Figure(this, place, kind.figures[place.kind])]));
+        .map((place) => [place.kind, new Figure(this, place, kind.figures[place.kind], about)]));
       this.board = this.makeBoard(scene);
-      const may = (loud) => this.director.allows(loud);
-      this.others = [...this.figures.values()].map((figure) => new Habits(clock, figure, may));
-      this.others.push(new Noises(clock, sound, scene.noises));
+      this.habits = new Habits([...this.figures.values()], this.time);
+      this.noises = new Noises(clock, sound, scene.noises);
     }
     const actors = { [kind.board]: this.board }, tables = [kind.boardTables + level - 1];
     for (const [name, figure] of this.figures) {
@@ -128,9 +140,9 @@ export class Game {
 
   // Ends what goes on by itself.
   stop() {
-    if (this.director) this.director.hush();
-    for (const other of this.others || []) other.stop();
-    this.others = [];
+    if (!this.scene) return;
+    this.director.hush();
+    this.noises.stop();
   }
 
   get isGoing() { return this.match !== null && !this.match.over; }
@@ -149,21 +161,33 @@ export class Game {
 
   // --- as time goes by
 
-  // Lets ms milliseconds pass. While a panel is open, everything stands still.
+  // Lets ms milliseconds pass. While a panel is open, everything stands still. But those who do something every now and
+  // then don't wait longer for that.
   tick(ms) {
-    if (this.panel) return;
-    this.clock.advance(ms);
-    this.director.tick();
-    if (!this.director.idle || (this.isAtDoor && [...this.figures.values()].some(({ speaks }) => speaks))) return;
+    const { clock, director } = this;
+    this.time += ms;
+    if (this.panel || this.isAsleep) return;
+    clock.advance(ms);
+    director.tick();
+    if (clock.now - this.touched >= BREAK) this.fallAsleep(); else this.goOn();
+    if (!this.panel && !this.isAsleep) this.habits.tick(this.time, () => this.isQuiet);
+  }
+
+  // What comes when nobody has anything to say any more.
+  goOn() {
+    const { director } = this;
+    if (!director.idle || (this.isAtDoor && [...this.figures.values()].some(({ speaks }) => speaks))) return;
     if (this.leaving) { this.leave(); return; }
     if (this.welcoming) { this.openChoices(); return; }
     this.lookForAdvice();
-    if (this.stage === 'opponent' && this.director.idle && !this.isAnybodyBusy) this.letComputerPlay();
-    this.wait(ms);
+    if (this.stage === 'opponent' && this.isQuiet) this.letComputerPlay();
+    this.wait();
   }
 
-  // Whether one of the figures does something of its own accord, such as blinking.
-  get isAnybodyBusy() { return [...this.figures.values()].some(({ busy }) => busy); }
+  // Whether nobody does anything, not even blink, and nothing moves on the board.
+  get isQuiet() {
+    return this.director.idle && !this.board.isBusy && ![...this.figures.values()].some(({ busy }) => busy);
+  }
 
   // It waits for a while after everything has become quiet, and moves as soon as it is quiet again after that. A click
   // on a figure makes no difference to that while, but after one on the board (see tellClick) it begins again.
@@ -181,30 +205,50 @@ export class Game {
   // When all is quiet: what the teacher has to say about the position on the board. The computer waits for that.
   lookForAdvice() {}
 
-  // If nothing happens for a while, somebody says something.
-  wait(ms) {
-    const waits = this.kind.waits[this.waitsFor] || [];
-    this.quiet += ms;
-    if (this.waited < waits.length && this.quiet >= waits[this.waited][0]) {
-      this.director.post(waits[this.waited][1], TALK);
-      this.waited++;
-      if (this.waited === waits.length) {
-        this.waited--;
-        this.quiet = waits[this.waited][0] - this.kind.waitAgain;
-      }
-    }
+  // If nothing happens for a while, somebody says something. The time goes on while somebody talks, but nobody is
+  // interrupted.
+  wait() {
+    const { waits: { events, next, since }, clock, director } = this;
+    if (!events.length || clock.now - since < WAIT || !director.idle) return;
+    director.post(events[next], TALK);
+    this.waits = { events, next: Math.min(next + 1, events.length - 1), since: clock.now };
+  }
+
+  // That time begins anew. What is said then depends on what is to be done now.
+  waitAnew(stage = this.waitsFor) {
+    this.waits = { events: this.kind.waits[stage] || [], next: 0, since: this.clock.now };
   }
 
   get waitsFor() { return this.stage; }
 
+  // When nobody has touched anything for a long time, everything ends as with a click, and then stands still.
+  fallAsleep() {
+    this.finish();
+    this.isAsleep = true;
+  }
+
+  // Somebody has touched something.
+  wake() {
+    this.isAsleep = false;
+    this.touched = this.clock.now;
+    this.waitAnew();
+  }
+
   // Everything that belongs to the position on the board.
   forget() {
-    if (this.director) this.director.forget();
     this.thought = null;           // of the computer
     this.lastClick = null;
-    this.quiet = 0;
-    this.waited = 0;
+    this.waitAnew();
   }
+
+  // Nobody says again what they have said before, and signs go down.
+  startAfresh() {
+    this.director.forget();
+    for (const figure of this.figures.values()) figure.goBack();
+  }
+
+  // Nobody does anything of their own accord any more, such as blinking.
+  endHabits() { for (const figure of this.figures.values()) if (figure.isAlone) figure.finish(); }
 
   // --- the game
 
@@ -215,6 +259,7 @@ export class Game {
       ...choice, two, ...this.newMatch(), told: {}, moved: false, over: false, levelDone: false, past: [], future: [],
     };
     if (this.results.level !== level) this.results = { level, games: 0 };
+    this.isForTwo = two;
     this.forget();
     this.enter(level);
     this.tell('setUp', choice);
@@ -237,10 +282,7 @@ export class Game {
     return { ...this.stateOf(match), over, won };
   }
 
-  tellWhoIsNext(priority = MOVE) {
-    const [event] = EVENTS[this.match.position.player === CHILD ? 'player1Next' : 'player2Next'];
-    this.director.post(event, priority);
-  }
+  tellWhoIsNext() { this.tell(this.match.position.player === CHILD ? 'player1Next' : 'player2Next'); }
 
   // Counts a game against the computer. won: whether the child has won it. Returns whether that completes the level:
   // the child has won two games in a row, or the last one and the one before the one before. That happens only once in
@@ -262,13 +304,15 @@ export class Game {
   // the end of a game, too. The game doesn't count then until it is over again. If the last move is played again, it
   // does, but nobody says who has won.
   stepTo(from, to) {
-    const { match } = this, before = this.stateNow(), counts = !match.two;
+    const { match } = this, before = this.stateNow(), counts = !match.two, isBack = from === match.past;
     if (counts && match.over && !match.levelDone) this.results.games >>= 1;
     to.push(before);
     // Earlier versions kept no over, because no game was over then. But they kept that nobody had moved.
     Object.assign(match, { over: false }, from.pop(), { moved: true });
     if (counts && match.over) this.countGame(match.won);
     this.director.hush();
+    this.endHabits();
+    if (isBack) this.startAfresh();
     this.forget();
     this.show(before);
     const isNew = before.over || match.position.player !== before.position.player;
@@ -305,7 +349,7 @@ export class Game {
   // it goes down, and that it is still there when it goes up. slack: how far off a finger may be, in pixels of the
   // picture. The mouse is exact.
   press(x, y, slack = 0) {
-    this.quiet = this.waited = 0;
+    this.wake();
     if (this.panel) {
       this.panel.press(x, y);
       this.onPanel = { x, y, at: this.clock.now };
@@ -332,10 +376,14 @@ export class Game {
   }
 
   release() {
-    if (this.panel) { this.choose(this.panel.release()); return; }
-    const { held } = this;
-    this.cancel();
-    if (held && held.on) this.click(held.target);
+    const { held, panel } = this;
+    if (panel) {
+      this.choose(panel.release());
+    } else {
+      this.cancel();
+      if (held && held.on) this.click(held.target);
+    }
+    this.wake();
   }
 
   // The mouse moves while no button is down.
@@ -456,6 +504,7 @@ export class Game {
   closePanel() {
     if (this.panel) this.panel.hush();
     this.panel = null;
+    this.wake();
   }
 
   // A button of the panel.

@@ -30,11 +30,7 @@ const CLICKS = {
   two: { beside: [30, 30], across: [300048, 300048], store: [300047, 300047], empty: [300049, 300049] },
 };
 
-const WAITS = {
-  before: [[40000, 6], [80000, 7], [120000, 8]],
-  start: [[40000, 13], [80000, 14], [120000, 15]],
-  child: [[40000, 27], [80000, 28]],
-};
+const WAITS = { before: [6, 7, 8], start: [13, 14, 15], child: [27, 28] };
 
 const PAUSE = 3000;                                   // ms that the computer waits before it moves
 const NEAR = 10;                                      // how far beside a hole a click still counts
@@ -44,7 +40,7 @@ const ABOUT_THE_TAG = 22030;                          // what one hears when the
 
 const KALAHA = {
   choice: { level: 1, each: 3, expert: false },
-  sceneOf, figures: FIGURES, board: 1205, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS, waitAgain: 40000,
+  sceneOf, figures: FIGURES, board: 1205, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 23000, light: 22190 }, choices: CHOICES, save: SAVE,
   others: [['IMG ', 22000, 23999], ['IMG ', TAG.picture, TAG.picture], ['IMA ', 22000, 22099]],
   animations: COUNTER_ANIMATIONS,
@@ -90,9 +86,6 @@ export class Kalaha extends Game {
   ask() { return this.think(this.match.position, this.match.level, this.match.each); }
 
   notBefore(since) { return since + PAUSE; }
-
-  // It waits until all stones are where they belong, if a move has been made again.
-  letComputerPlay() { if (!this.board.isReplaying) super.letComputerPlay(); }
 
   // When a move has passed the turn to the other player, and all is quiet, the teacher has a look at it, once: at the
   // child's move, or at what the child could do now. If she has something to say, she makes a sign, and says it when
@@ -195,6 +188,7 @@ export class Kalaha extends Game {
     super.tick(ms);
     const { held, clock } = this;
     if (held && clock.now - held.since >= REST) this.justCount();
+    if (this.stage === 'start' && this.director.moving) this.waitAnew();        // until all stones have been laid out
   }
 
   // The display on the right shows how many stones are where the mouse is, or where a finger was last.
@@ -251,9 +245,10 @@ export class Kalaha extends Game {
     const { board, director, clock, played, phrase } = this, { kind, name } = target;
     if (this.isAtDoor || !['place', 'figure', 'counter'].includes(kind)) { super.click(target); return; }
     if (kind === 'place' && played && played.hole === name && clock.now - played.at < TWICE) return;
-    const isLate = !director.idle || board.isReplaying;
+    const isLate = !director.idle || board.isBusy;
     director.hush();
     board.finish();
+    this.endHabits();
     if (phrase) phrase.stop();
     this.phrase = null;
     if (kind === 'counter') this.clickCounter();
@@ -286,6 +281,7 @@ export class Kalaha extends Game {
   // The keys 1 to 6 are the holes from left to right.
   playByKey(number) {
     if (this.panel || !this.isGoing) return;
+    this.wake();
     const { player } = this.match.position, holes = HOLES[player];
     const hole = holes[player === CHILD ? number - 1 : holes.length - number];
     if (this.mayPlay(hole)) this.click({ kind: 'place', name: hole });
