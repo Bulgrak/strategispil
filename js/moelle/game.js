@@ -124,6 +124,8 @@ export class Moelle extends GameByHand {
 
   notBefore(since) { return since + (20 - this.match.level) * 100; }
 
+  isMove(move) { return moves(this.match.position).some(({ from, to }) => from === move?.from && to === move?.to); }
+
   // --- the game
 
   newMatch() {

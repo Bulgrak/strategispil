@@ -22,6 +22,9 @@ export class Thinker {
     });
   }
 
+  // Nobody waits for the answer any longer. If the helper hasn't found one, it is done here.
+  hurry() { if (this.helper) this.helper.onerror(); }
+
   // Nobody wants to know the answer any more.
   stop() {
     if (this.helper) this.helper.terminate();

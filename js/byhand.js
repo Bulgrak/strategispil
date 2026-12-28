@@ -29,6 +29,7 @@ export class GameByHand extends Game {
 
   press(x, y, slack = 0) {
     const { hand, director, board } = this;
+    if (hand.isBusy) this.cancel();                      // a finger can come while the mouse is dragging something
     let kind = 'board';
     if (this.panel || !hand.waitsAt([x, y])) {
       super.press(x, y, slack);

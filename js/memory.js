@@ -8,13 +8,21 @@ export class Memory {
   // doesn't keep something. One can play on all the same, but when the page is closed, it is gone.
   constructor(storage, fails = () => {}) {
     Object.assign(this, { storage, fails });
-    this.texts = new Map();      // what this page has read or written last, by the names
+    this.texts = new Map();      // by the names, what this page goes on from: what it has read or saved last
+    this.seen = new Map();       // what the browser had there then. Something else, if it hasn't kept the last one
     this.unkept = new Set();     // the names of what the browser hasn't kept
+    this.useless = new Set();    // the names of what no game can go on from, as long as the browser has it
   }
 
   // null: nothing was kept, or nobody can read it.
   load(name) {
-    if (!this.unkept.has(name)) this.texts.set(name, this.read(name));
+    if (!this.unkept.has(name) || this.isOutdated(name)) {
+      const text = this.read(name);
+      this.texts.set(name, text);
+      this.seen.set(name, text);
+      this.unkept.delete(name);
+      this.useless.delete(name);                           // perhaps a game can go on from it now
+    }
     try { return JSON.parse(this.texts.get(name)); } catch { return null; }
   }
 
@@ -22,7 +30,10 @@ export class Memory {
     const text = JSON.stringify(value), isNews = this.isKept;
     this.texts.set(name, text);
     try {
+      if (this.useless.has(name)) this.storage.setItem(OURS + name + '.aside', this.seen.get(name));
+      this.useless.delete(name);
       this.storage.setItem(OURS + name, text);
+      this.seen.set(name, text);
       this.unkept.delete(name);
     } catch (error) {
       this.unkept.add(name);
@@ -35,19 +46,15 @@ export class Memory {
   // Whether all of it will be there the next time.
   get isKept() { return this.unkept.size === 0; }
 
-  // Whether another window of the browser has gone on with it since this page has read or written it.
+  // Whether another window of the browser has gone on with it since this page has read or saved it.
   isOutdated(name) {
     const text = this.read(name);
-    return !this.unkept.has(name) && text !== null && text !== this.texts.get(name);
+    return text !== null && text !== this.seen.get(name);
   }
 
-  // For a game that can't go on from what was kept. Without the game that went on, it may, and the level isn't lost
-  // then. If there was none, it has to begin from nothing. What was kept is put aside, for a version that can read it.
-  giveUp(name) {
-    const all = this.load(name), { match, ...rest } = all || {};
-    this.save(name + '.aside', all);
-    this.save(name, match ? rest : null);
-  }
+  // A game can't go on from what has been loaded. It stays there all the same: perhaps something else is wrong, and it
+  // can the next time. Only when there is something else to save, it is put aside, for a version that can read it.
+  giveUp(name) { if (this.seen.get(name)) this.useless.add(name); }
 
   read(name) { try { return this.storage.getItem(OURS + name); } catch { return null; } }
 }

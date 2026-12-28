@@ -27,6 +27,9 @@ const WAIT = 40000;            // ms: when nothing has happened for so long, som
 const BREAK = 180000;          // ms: when nobody has touched anything for so long, everything stands still
 // ms: how often one looks at the game if nothing is due, while the computer thinks, and otherwise. See rest below.
 const OFTEN = 100, SELDOM = 1000;
+// ms: no computer player thinks that long, not even on a slow phone (see PATIENCE in moelle/computer.js). So something
+// is wrong with what is beside the page, and it has to think itself.
+const LONGEST = 45000;
 
 // Another click on the same spot within so many ms is the second half of a double click. spot: how many pixels it may
 // be off, besides what a finger may be off.
@@ -73,7 +76,7 @@ export async function loadGame(data, { figures, choices, others, animations = []
 //     made again. One may see that, but the board has to agree with the match at once. Without it, everything is where
 //     it belongs.
 //   ask(), notBefore(since): promises the computer's move, and tells when it may be made if everything has been quiet
-//     since then. playMove(move) makes a move, no matter whose.
+//     since then. isMove(move): whether the rules allow it. playMove(move) makes a move, no matter whose.
 //   targetOnBoard(x, y, slack): what is there, { kind, name }. If that is a 'place', a click on it calls
 //     clickPlace(name). invites(x, y): whether the pointer of the mouse should show that one can click there.
 //   newMatch(), stateOf(match): what the game adds to a match, and to the states that one can go back to
@@ -90,7 +93,8 @@ export async function loadGame(data, { figures, choices, others, animations = []
 // in there keeps its meaning. What is new may be missing (such as made in Kalaha). If that isn't enough, it takes
 // another name (see memory.js).
 export class Game {
-  // computer: ask(...) promises its move, and stop() calls that off, see think.js. memory: { load(), save(value) }.
+  // computer: ask(...) promises its move, hurry() makes it come at once, and stop() calls it off, see think.js. memory:
+  // { load(), save(value) }.
   // leave(): goes back to where the game has been chosen. showRules(): opens the page with the rules. told: how often
   // each hint has come since the page was opened, and what is said only once: choices, about what can be chosen, and in
   // Kalaha tag. The game goes on with it.
@@ -106,7 +110,8 @@ export class Game {
     this.panel = null;
     this.held = null;            // what is being pressed: { target, on }
     this.onPanel = null;         // where a panel has been pressed last, and when
-    this.welcoming = false;      // while somebody says hello: then the choices come, see begin()
+    this.hasBegun = false;       // see begin()
+    this.welcoming = false;      // while somebody says hello: then the choices come
     this.leaving = false;        // while somebody says goodbye
     this.isForTwo = Boolean(this.match && this.match.two);         // also after the game, see figure.js
     this.time = 0;               // ms, also those in which everything stands still
@@ -128,9 +133,12 @@ export class Game {
 
   // Goes on with the game that was saved. If there is none, somebody says hello first, and then one can choose. For two
   // players, the teacher says hello, and then she holds up the sign that shows whose turn it is. She does so from then
-  // on, as if somebody had made a move already.
+  // on, as if somebody had made a move already. But if the start page has only come in between, because the browser
+  // doesn't keep something, everything goes on where it was.
   begin() {
     const { match } = this;
+    if (this.hasBegun) return;
+    this.hasBegun = true;
     if (!match) this.welcoming = true;
     if (match && match.two) match.moved = true;
     this.tell(!match ? 'noGame' : match.two ? 'greetTwo'
@@ -209,7 +217,11 @@ export class Game {
     if (this.held || this.board.isMoving || director.hasNews) return 0;
     const times = [director.next, now + habits.next - this.time, waits.since + WAIT, this.touched + BREAK];
     if (thought && thought.since !== null) times.push(this.notBefore(thought.since));
-    if (this.isAtDoor) times.push(...[...this.figures.values()].map(({ speaksUntil }) => speaksUntil));
+    if (this.isAtDoor) {
+      const all = [...this.figures.values()];
+      if (all.some(({ speaks, speaksUntil }) => speaks && now >= speaksUntil)) return 0;    // it should have been over
+      times.push(...all.map(({ speaksUntil }) => speaksUntil));
+    }
     // What is late waits for something else.
     const most = thought && thought.move === null ? OFTEN : SELDOM;
     return Math.min(most, next - now, ...times.filter((at) => at > now).map((at) => at - now));
@@ -236,13 +248,19 @@ export class Game {
   letComputerPlay() {
     const { clock } = this;
     if (!this.thought) {
-      const thought = this.thought = { since: null, move: null, error: null };
+      const thought = this.thought = { since: null, move: null, error: null, until: clock.now + LONGEST };
       this.ask().then((move) => { thought.move = move; }, (error) => { thought.error = error; });
     }
-    const { thought } = this;
+    const { thought } = this, { move } = thought;
     if (thought.error) throw thought.error;
     if (thought.since === null) thought.since = clock.now;
-    if (thought.move !== null && clock.now >= this.notBefore(thought.since)) this.playMove(thought.move);
+    if (move === null && clock.now >= thought.until) {
+      thought.until = Infinity;
+      this.computer.hurry();
+    } else if (move !== null && clock.now >= this.notBefore(thought.since)) {
+      if (!this.isMove(move)) throw new Error(`The computer can't play ${JSON.stringify(move)}`);
+      this.playMove(move);
+    }
   }
 
   // When all is quiet: what the teacher has to say about the position on the board. The computer waits for that.
@@ -523,8 +541,9 @@ export class Game {
     switch (button) {
       case 'leave':
         if (this.isGoing && match.past.length) { this.open(new Panel(this, kind.save)); break; }
-        this.match = null;               // there is no move in it, or not any more, so there is nothing to keep
-        this.save();
+        // There is no move in it, or not any more, so there is nothing to keep. If there is no game at all, what the
+        // browser has stays there. It could be one that couldn't be shown (see putGame in main.js).
+        if (match) { this.match = null; this.save(); }
         this.sayGoodbye('leave');
         break;
       case 'rules':
@@ -574,7 +593,8 @@ export class Game {
       this.choice = choice;
       this.start(button === 'two');
     } else {
-      if (button === 'discard') { this.match = null; this.save(); }
+      if (button === 'discard') this.match = null;
+      this.save();                       // also what has been saved already: perhaps the browser hasn't kept it
       this.sayGoodbye('leaveGame');
     }
   }

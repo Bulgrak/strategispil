@@ -25,13 +25,16 @@ export async function keepGameData(source, progress) {
 // Promises the stored data file as GameData, or null if there is none.
 export async function storedGameData() {
   let database = open();
-  const size = await read(await database, 'size');
+  // A phone can lose the connection to it, for example while the page is in the background. Whoever notices it first
+  // opens it again for all.
+  const get = async (key) => {
+    const before = database, ask = async () => read(await database, key);
+    return ask().catch(() => { if (database === before) database = open(); return ask(); });
+  };
+  const size = await get('size');
   if (!size) { (await database).close(); return null; }
   return new GameData(size, async (n) => {
-    const get = async () => read(await database, n), before = database;
-    // A phone can lose the connection to it, for example while the page is in the background. Whoever notices it first
-    // opens it again for all.
-    const piece = await get().catch(() => { if (database === before) database = open(); return get(); });
+    const piece = await get(n);
     if (!piece) throw new Error('A piece of the game\'s data is missing');
     return piece;
   }).open();

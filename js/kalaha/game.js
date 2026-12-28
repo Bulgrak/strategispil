@@ -90,6 +90,8 @@ export class Kalaha extends Game {
 
   notBefore(since) { return since + PAUSE; }
 
+  isMove(hole) { return playable(this.match.position).includes(hole); }
+
   // When a move has passed the turn to the other player, and all is quiet, the teacher has a look at it, once: at the
   // child's move, or at what the child could do now. If she has something to say, she makes a sign, and says it when
   // she is clicked. She doesn't at the start, before another turn of the same player, or when a move has been taken

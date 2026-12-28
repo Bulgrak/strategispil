@@ -70,6 +70,8 @@ export class Gomoku extends GameByHand {
 
   notBefore(since) { return since + PAUSE; }
 
+  isMove(place) { return mayPlay(this.match.position, place); }
+
   // When all is quiet after a move of the opponent, the teacher has a look at it, once. If somebody is clicked before
   // that, he answers first.
   lookForAdvice() {

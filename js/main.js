@@ -47,6 +47,7 @@ const TEXTS = {
   notSaved: 'Dine spil kan ikke gemmes på enheden. Når du lukker siden, er de væk.',
   lost: 'Dit sidste spil kan ikke fortsætte. Du kan begynde et nyt.',
   wrong: 'Der gik noget galt. Prøv igen.',
+  again: 'Der gik noget galt igen. Prøv en gang til, eller begynd forfra.',
   framed: 'Filen bliver på din enhed, men nogle browsere glemmer den, når de bliver lukket.',
   ios: 'Tip: Tryk først på Del og »Føj til hjemmeskærm«, og åbn spillet derfra. Så fylder det hele skærmen.',
   android: 'Tip: Vælg først »Føj til startskærm« i browserens menu, og åbn spillet derfra. Så fylder det '
@@ -56,9 +57,11 @@ const TEXTS = {
 const element = (id) => document.getElementById(id);
 const canvas = element('picture'), rules = element('rules'), screen = new Screen(canvas);
 const loop = new Loop({ pass: (ms) => page.game.tick(ms), show: draw, rest: () => page.game.rest, fail: mend });
-// game: what is shown, a game or the menu. name: which game, or null. loads: for each game, the promise that its data
-// is there.
-export const page = { data: null, stage: null, sound: null, game: null, name: null, loads: {}, state: 'opening', loop };
+// game: what is shown, a game or the menu. name: which game, or null. way: what it goes on from, see putGame(). loads:
+// for each game, the promise that its data is there.
+export const page = {
+  data: null, stage: null, sound: null, game: null, name: null, way: 0, loads: {}, state: 'opening', loop,
+};
 
 // --- the start page
 
@@ -74,22 +77,28 @@ function show(state, problem = '') {
 }
 
 async function openStored() {
+  let problem = '';
   try {
     const data = await storedGameData();
     if (data) { await prepare(data); return; }
-  } catch (error) { console.error(error); }      // what is stored is damaged, or the browser doesn't store anything
-  show('cd');
+  } catch (error) {                              // what is stored is damaged, or the browser doesn't store anything
+    console.error(error);
+    if (memory.load(LAST) !== null) problem = TEXTS.gone;                    // but somebody has played here before
+  }
+  show('cd', problem);
 }
 
 async function takeFile(file) {
   let problem = '';
   show('copying');
   try {
-    const source = await findGameData(file), data = await GameData.from(source);
+    const source = await findGameData(file);
+    let data = await GameData.from(source);
     if (!data.isWhole) throw new NotTheGame('incomplete');
     if (!Object.values(GAMES).every(({ has }) => has(data))) throw new NotTheGame('cd');
     try {
       await keepGameData(source, (done) => { element('progress').value = done; });
+      data = await storedGameData() || data;                 // a phone may not give the file itself any more
     } catch (error) { console.error(error); problem = TEXTS.notKept; }
     await prepare(data, problem);
   } catch (error) {
@@ -111,21 +120,27 @@ function load(name) {
   return loads[name];
 }
 
-// Opens the start page. Behind it, one sees the last game, if it is still going on, or else the menu.
-async function openStart(problem) {
+// Opens the start page. Behind it, one sees the last game, if it is still going on, or else the menu. anew: see mend().
+async function openStart(problem, anew) {
   show('opening');
   await loadMenu(page.data);
-  const kept = memory.load(LAST), last = Object.hasOwn(GAMES, kept) ? kept : 'kalaha';
+  const kept = memory.load(LAST), last = Object.keys(GAMES).includes(kept) ? kept : 'kalaha';
   const { match } = memory.load(last) || {}, wasGoing = Boolean(match) && !match.over;
-  if (wasGoing) await openGame(last); else openMenu();
+  if (wasGoing) {
+    await load(last);
+    try { putGame(last); } catch (error) { console.error(error); }
+  } else openMenu();
   memory.save(LAST, last);                                 // so one finds out at once whether anything is kept
-  showStart(problem || (wasGoing && !page.game.isGoing ? TEXTS.lost : ''));
+  showStart(problem || (wasGoing && !page.game.isGoing ? TEXTS.lost : ''), anew);
 }
 
-function showStart(problem) {
-  const isGoing = Boolean(page.game.isGoing);
-  element('play').textContent = isGoing ? 'Fortsæt spillet' : 'Spil';
-  element('choose').hidden = !isGoing;
+let fresh = null;                        // what the button for beginning anew does, if there is one: { name, way }
+function showStart(problem, anew = null) {
+  element('play').textContent = page.game.isGoing ? 'Fortsæt spillet' : 'Spil';
+  element('choose').hidden = page.name === null;           // behind it is the menu already
+  fresh = anew;
+  element('fresh').hidden = !fresh;
+  if (fresh) element('fresh').textContent = fresh.way === 1 ? 'Begynd et nyt spil' : 'Begynd helt forfra';
   show('ready', [problem, memory.isKept ? '' : TEXTS.notSaved].filter(Boolean).join(' '));
 }
 
@@ -139,7 +154,7 @@ function put(game, name, title) {
 
 function openMenu() {
   put(new Menu({
-    choose: (name) => openGame(name).then(() => { go(); loop.attempt(() => page.game.begin()); }).catch(giveUp),
+    choose: (name) => openGame(name).catch(giveUp),
     leave: () => end().catch(giveUp),
   }), null, 'Menu');
 }
@@ -159,42 +174,61 @@ async function end() {
 
 async function openGame(name) {
   await load(name);
-  putGame(name);
-  memory.save(LAST, name);
+  loop.attempt(() => {
+    putGame(name);
+    memory.save(LAST, name);
+    go();
+    page.game.begin();
+  });
 }
 
-function putGame(name) {
+// What a game goes on from: what was kept, the same without its match, or nothing.
+const WAYS = [(kept) => kept, (kept) => ({ ...kept, match: null }), () => null];
+
+// Another version may have kept something that this one can't read. Then the game goes on from the next of these ways
+// that is possible, but what was kept stays until there is something else to keep. If none is, something else is wrong
+// with this game. In the menu, there are still the others.
+function putGame(name, first = 0) {
   const { data, sound } = page, { title, Game, computer, told } = GAMES[name];
-  try {
-    put(new Game({
-      data, clock: new Clock(), sound, computer, told, leave: openMenu, showRules: () => showRules(name),
-      memory: { load: () => memory.load(name), save: (value) => memory.save(name, value) },
-    }), name, title);
-  } catch (error) {
-    if (memory.load(name) === null) throw error;
-    // Another version may have kept something that this one can't read.
-    console.error(error);
-    memory.giveUp(name);
-    putGame(name);
+  let wrong = null;
+  for (let way = memory.load(name) === null ? WAYS.length - 1 : first; way < WAYS.length; way++) {
+    try {
+      put(new Game({
+        data, clock: new Clock(), sound, computer, told, leave: openMenu, showRules: () => showRules(name),
+        memory: {
+          load: () => WAYS[way](memory.load(name)),
+          save: (value) => { if (memory.isOutdated(name)) catchUp(); else memory.save(name, value); },
+        },
+      }), name, title);
+      page.way = way;
+      if (way > 0) memory.giveUp(name);
+      if (wrong) console.error(wrong);
+      return;
+    } catch (error) { wrong ||= error; }
   }
+  openMenu();
+  throw wrong;
 }
 
 // The data can't be read any more.
 function giveUp(error) {
   console.error(error);
+  trouble = String(error);
   show('cd', TEXTS.gone);
 }
 
-// Something has gone wrong in a game. It was kept after the last move, so it can go on from there. But if the same
-// goes wrong once more, that is given up: the game, or if none is going on, what was kept besides.
-let wrong, trouble = '';
+// Something has gone wrong in a game. It was kept after the last move, so it can go on from there. Perhaps it was a
+// click that nobody makes again, and a new version of the page may put it right, so nothing is thrown away. But if
+// something goes wrong once more before there was anything new to keep, one can also begin anew: without the game that
+// is going on, or if that isn't it, without anything.
+let stuck = null, trouble = '';        // what was kept when that happened last; the last error, for "Mål" (see below)
 function mend(error) {
   console.error(error);
-  trouble = String(error);             // "Mål" tells it, see below
-  const { game, name } = page, kept = memory.texts.get(name), isLost = name !== null && kept === wrong;
-  if (isLost) memory.giveUp(name);
-  wrong = kept;
-  openStart(isLost && game.isGoing ? TEXTS.lost : TEXTS.wrong).catch(giveUp);
+  trouble = String(error);
+  const { game, name, way } = page, kept = (name && memory.texts.get(name)) || null;
+  const anew = kept !== null && kept === stuck ? { name, way: way === 0 && game.match ? 1 : 2 } : null;
+  stuck = kept;
+  openStart(anew ? TEXTS.again : TEXTS.wrong, anew).catch(giveUp);
 }
 
 // The browser may refuse it. On an iPhone, a page that wanted to be closed, and is still there, doesn't get it any
@@ -303,13 +337,15 @@ document.querySelector('#start img').addEventListener('click', () => { telling =
 
 // --- the game
 
-element('play').addEventListener('click', play);
-for (const id of ['choose', 'again']) element(id).addEventListener('click', () => { openMenu(); play(); });
-
-function play() {
-  page.sound.start();
-  show('playing');
-  loop.attempt(() => page.game.begin());
+// The buttons of the start page, and what they show first.
+for (const [id, open] of [
+  ['play', () => {}], ['choose', openMenu], ['again', openMenu], ['fresh', () => putGame(fresh.name, fresh.way)],
+]) {
+  element(id).addEventListener('click', () => {
+    page.sound.start();
+    show('playing');
+    loop.attempt(() => { open(); page.game.begin(); });
+  });
 }
 
 // The game's time only passes, and one only hears it, while somebody plays: not while the page is hidden, and not while
@@ -334,7 +370,8 @@ function showRules(name) {
 rules.addEventListener('close', go);
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { raise(); screen.redraw(); }       // a phone may have dropped the picture in the background
+  if (document.hidden) letGo();                             // the time until now has passed, too
+  else { raise(); screen.redraw(); }                        // a phone may have dropped the picture meanwhile
   if (!document.hidden && page.state === 'ended') openStart().catch(giveUp);   // whoever comes back wants to play
   catchUp();
   go();
@@ -342,7 +379,14 @@ document.addEventListener('visibilitychange', () => {
 
 // --- fingers, mouse and keys
 
-let down = null;             // the finger, or the mouse, that has pressed on the picture last. Only that one counts
+let down = null;             // the finger, or the mouse, that is pressing on the picture. Of two, the last one counts
+
+// It is gone, and nobody knows where it was lifted. A game that stands still already gets to know that, too.
+function letGo() {
+  const wasDown = down !== null, tell = () => { if (wasDown) page.game.cancel(); };
+  down = null;
+  if (loop.isOn) loop.touch(tell); else loop.attempt(tell);
+}
 
 canvas.addEventListener('pointerdown', (event) => {
   if (page.state !== 'playing' || !event.isPrimary || event.button !== 0) return;
@@ -354,24 +398,25 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   if (page.state !== 'playing') return;
-  const { x, y } = screen.place(event);
+  const { x, y } = screen.place(event), isDown = event.pointerId === down;
   if (event.buttons) {
-    if (event.pointerId === down) loop.touch(() => page.game.move(x, y));
+    if (isDown) loop.touch(() => page.game.move(x, y));
     return;
   }
+  if (isDown && event.pointerType === 'mouse') letGo();        // its button was let go where the page can't notice that
   loop.touch(() => {
     page.game.hover(x, y);
     canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
   });
 });
 canvas.addEventListener('pointerup', ({ pointerId }) => {
-  if (page.state !== 'playing' || pointerId !== down) return;
+  if (pointerId !== down) return;
+  if (page.state !== 'playing') { letGo(); return; }
+  down = null;
   page.sound.go();                   // if a phone has silenced the page, for a call for example, it allows this only now
   loop.touch(() => page.game.release());
 });
-canvas.addEventListener('pointercancel', ({ pointerId }) => {
-  if (page.state === 'playing' && pointerId === down) loop.touch(() => page.game.cancel());
-});
+canvas.addEventListener('pointercancel', ({ pointerId }) => { if (pointerId === down) letGo(); });
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 addEventListener('keydown', ({ key, repeat, ctrlKey, altKey, metaKey }) => {

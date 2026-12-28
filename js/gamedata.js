@@ -7,6 +7,7 @@ import { decodeWav, lengthOfWav } from './wav.js';
 export const PIECE = 1 << 20;
 
 const DIRECTORY_ENTRY = 20;
+const LARGEST = 640 * 480;           // pixels. No picture has more
 
 export class GameData {
   // piece(n) promises the n-th piece of the file as a Uint8Array.
@@ -110,6 +111,8 @@ export class GameData {
     if (picture) return picture;
     const { at, length } = this.entry('IMG ', number), head = this.view(at, 68);
     const height = head.getUint16(36, true), width = head.getUint16(38, true), row = head.getUint16(46, true);
+    // If the file is damaged, a picture could be so large that the page would need more memory than there is.
+    if (width * height > LARGEST) throw new Error(`Picture ${number} is damaged: ${width} by ${height} pixels`);
     const packed = this.bytes(at + 68, length - 68), pixels = new Uint8Array(width * height);
     // Bytes from C0 up repeat the next one. Rows can be a little longer than the picture is wide.
     for (let from = 0, x = 0, y = 0; y < height && from < packed.length;) {
@@ -199,11 +202,14 @@ export class GameData {
     return all;
   }
 
-  // The same for a table that has its length in front and records of a fixed size.
+  // The same for a table that has in front how many records there are, all of the same size. If the file is damaged,
+  // that number may be anything. So nobody goes on beyond the end of a table, here and in figure.js.
   records(type, number, size) {
     if (!this.has(type, number)) return [];
     const all = this.table(type, number), records = [];
-    for (let i = 0; i < all[0]; i++) records.push(all.slice(1 + i * size, 1 + (i + 1) * size));
+    for (let i = 0, at = 1; i < all[0] && at + size <= all.length; i++, at += size) {
+      records.push(all.slice(at, at + size));
+    }
     return records;
   }
 }

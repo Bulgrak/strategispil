@@ -5,6 +5,7 @@ import { below, oneOf } from './chance.js';
 import { covers } from './stage.js';
 
 const STAYS = 75;          // percent: how often a figure is in the same pose again after it has done something
+const LATE = 1000;         // ms: how much later than it should its voice may end. If it takes longer, nobody hears it
 
 export class Figure {
   // place: { shift: [x, y], shape, signs }, from a scene. kind: its numbers, see FIGURES in kalaha/scenes.js. game:
@@ -146,8 +147,11 @@ export class Figure {
     this.speaksUntil = this.clock.now + this.data.soundLength(number);
   }
 
-  // Whether one can still hear it.
-  get speaks() { return this.clock.now < this.speaksUntil; }
+  // Whether one can still hear it. A loudspeaker that has been resting begins a bit later, and so it ends later, too.
+  get speaks() {
+    const { clock: { now }, voice, speaksUntil } = this;
+    return now < speaksUntil || (voice !== null && Boolean(voice.isHeard) && now < speaksUntil + LATE);
+  }
 
   // It has done what it was doing.
   end() {
@@ -193,11 +197,10 @@ export function animationsOf(data, { first, animations }) {
 // has another number for each of them, but that is always 1.)
 function readWays(table) {
   const ways = new Map();
-  let at = 1;
-  for (let i = 0; i < table[0]; i++) {
+  for (let i = 0, at = 1; i < table[0] && at < table.length; i++) {
     const [behaviour, from, to, count] = table.slice(at, at + 4), animations = [];
     at += 4;
-    for (let k = 0; k < count; k++, at += 2) animations.push(table[at + 1]);
+    for (let k = 0; k < count && at < table.length; k++, at += 2) animations.push(table[at + 1]);
     if (!ways.has(behaviour)) ways.set(behaviour, []);
     ways.get(behaviour).push({ from, to, animations });
   }
@@ -207,12 +210,10 @@ function readWays(table) {
 // 'from>to': the animations that change the pose.
 function readChanges(table) {
   const changes = new Map();
-  let at = 1;
-  for (let i = 0; i < table[0]; i++) {
-    const [from, to, count] = table.slice(at, at + 3);
-    at += 3;
-    changes.set(from + '>' + to, table.slice(at, at + count));
-    at += count;
+  for (let i = 0, at = 1; i < table[0] && at < table.length; i++) {
+    const [from, to, count] = table.slice(at, at + 3), first = at + 3;
+    at = first + Math.max(0, count);
+    changes.set(from + '>' + to, table.slice(first, at));
   }
   return changes;
 }

@@ -22,9 +22,9 @@ export class Sound {
   // make any, one plays without.
   start() {
     if (!this.context) {
-      // On an iPhone this lets the game be heard with the ring switch off, like a video.
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
       try {
+        // On an iPhone this lets the game be heard with the ring switch off, like a video.
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         const context = new AudioContext();
         this.output = limiter(context);
         this.context = context;
@@ -63,18 +63,21 @@ export class Sound {
     if (!this.playing.size && !this.isResting) this.timer = setTimeout(() => this.rest(), QUIET);
   }
 
-  // Returns something with stop(). again: whether it goes on and on until then.
+  // Returns something with stop(), and isHeard: whether it isn't over yet. again: whether it goes on and on until then.
   play(number, { again = false } = {}) {
-    if (!this.context || !this.data.has('IMA ', number)) return { stop() {} };
-    const source = this.context.createBufferSource();
+    if (!this.context || !this.data.has('IMA ', number)) return { stop() {}, isHeard: false };
+    const source = this.context.createBufferSource(), { playing } = this;
     source.buffer = this.buffer(number);
     source.loop = again;
     source.connect(this.output);
     source.start();
-    const over = () => { if (this.playing.delete(one)) this.restSoon(); };
-    const one = { stop() { over(); try { source.stop(); } catch { /* it is over already */ } } };
+    const over = () => { if (playing.delete(one)) this.restSoon(); };
+    const one = {
+      stop() { over(); try { source.stop(); } catch { /* it is over already */ } },
+      get isHeard() { return playing.has(one); },
+    };
     source.onended = over;
-    this.playing.add(one);
+    playing.add(one);
     this.wake();
     return one;
   }

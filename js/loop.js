@@ -3,8 +3,9 @@
 // a phone that is busy 60 times a second for that has an empty battery sooner.
 
 const FRAME = 16;            // ms. What is due within that time comes with the next frame
-// ms between two looks, at least. Some screens show 120 frames a second. Half of them are enough for this game.
-const SHORTEST = 10;
+// ms between two looks, at least. Some screens show 120 frames a second. Half of them are enough for this game. But one
+// with about 100 gets them all: without a frame here and there, everything would move unevenly.
+const SHORTEST = 9;
 // ms. If a look comes so much later than it was meant to, the page has been held up. The game's time stands still then.
 const LATE = 100;
 

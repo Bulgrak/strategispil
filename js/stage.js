@@ -6,7 +6,7 @@ export class Stage {
   constructor(data) {
     this.data = data;
     this.pixels = new Uint32Array(WIDTH * HEIGHT);     // RGBA
-    this.shown = null;
+    this.shown = null;                 // the list that was drawn last, if all of it could be drawn
     this.rows = [0, HEIGHT];           // where something was new the last time: the first row, and the one after them
   }
 
@@ -18,12 +18,14 @@ export class Stage {
     const { shown } = this;
     const [first, end] = shown && this.background === background ? this.changed(shown, list) : [0, HEIGHT];
     this.background = background;
+    this.shown = null;                 // if something goes wrong now, everything is drawn the next time
+    if (first < end) {
+      this.rows = [first, end];
+      this.pixels.set(this.whole(background).subarray(first * WIDTH, end * WIDTH), first * WIDTH);
+      for (const part of list) if (part.picture.draw) part.picture.draw(this.pixels); else this.put(part);
+    }
     this.shown = list;
-    if (first >= end) return false;
-    this.rows = [first, end];
-    this.pixels.set(this.whole(background).subarray(first * WIDTH, end * WIDTH), first * WIDTH);
-    for (const part of list) if (part.picture.draw) part.picture.draw(this.pixels); else this.put(part);
-    return true;
+    return first < end;
   }
 
   // The rows in which two lists can look different: those of all parts from the first difference to the last one. What
