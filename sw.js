@@ -6,7 +6,7 @@
 
 // Has to change with every change to one of the files. "npm run version" sees to that, and to the list. The tests notice
 // if somebody has forgotten it.
-const VERSION = 'a6962b1f2410';
+const VERSION = 'ef1df6d8c0e9';
 const FILES = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512-maskable.png', 'icons/icon-512.png', 'icons/icon.svg',
   'icons/tab.svg',

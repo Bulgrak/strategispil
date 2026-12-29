@@ -9,6 +9,17 @@ when something that a device has kept can't be used any more: saved games, or th
 
 Before 1.0.0, versions had no numbers. Those changes are listed by the day on which they came to the page.
 
+## [1.0.1] - 2026-12-29
+
+### Fixed
+
+- The rules on the page tell more, and some mistakes in them are corrected. They say who the teacher is on levels 9 and
+  10, for example, what to do when the magnifying glass comes, and when four in a row can't be stopped any more.
+- The tip for the home screen has the new name in the menu of Chrome on Android. On an iPhone or iPad, it also says that
+  Safari doesn't forget saved games there. Otherwise, it may do so after a week's break.
+- Against the computer, Go-Moku needed a Firefox from August 2022 or newer. One from spring 2022 should do now, as for
+  the other two games.
+
 ## [1.0.0] - 2026-12-29
 
 The first version with a number. All three games of the CD are there.
@@ -183,4 +194,5 @@ The first version with a number. All three games of the CD are there.
   - All ten levels, for beginners and experts, against the computer or for two. Moves can be taken back, and a game can
     be saved.
 
+[1.0.1]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.0

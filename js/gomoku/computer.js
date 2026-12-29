@@ -25,13 +25,16 @@ export function chooseMove(position, level) {
     return { place, wins: own >= WIN, most: Math.max(own, theirs), least: Math.min(own, theirs) };
   });
   const all = shuffled(free).sort((one, two) => two.most - one.most || two.least - one.least), [best] = all;
-  const win = all.findLastIndex(({ wins }) => wins), only = win > 0 && below(100) < greedy ? win : all.length;
+  const win = last(all, ({ wins }) => wins), only = win > 0 && below(100) < greedy ? win : all.length;
   // Up to the last one that is good enough. Those before it are taken for good, too, even if they do less for one side.
-  const good = all.slice(0, 1 + all.slice(0, only).findLastIndex(({ most, least }) => (
+  const good = all.slice(0, 1 + last(all.slice(0, only), ({ most, least }) => (
     (most < best.most ? best.most - most : best.least - least) <= tolerance)));
   const chosen = good.length > 1 ? below(good.length) : 0;
   return good[opening ? 0 : chosen].place;
 }
+
+// The number of the last one for which something is true, or -1. Not every browser from 2022 has findLastIndex.
+function last(all, is) { return all.map(is).lastIndexOf(true); }
 
 // What a stone of this player in a free place would be worth.
 export function worth(position, player, place) {

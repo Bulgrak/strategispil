@@ -49,9 +49,10 @@ const TEXTS = {
   wrong: 'Der gik noget galt. Prøv igen.',
   again: 'Der gik noget galt igen. Prøv en gang til, eller begynd forfra.',
   framed: 'Filen bliver på din enhed, men nogle browsere glemmer den, når de bliver lukket.',
-  ios: 'Tip: Tryk først på Del og »Føj til hjemmeskærm«, og åbn spillet derfra. Så fylder det hele skærmen.',
-  android: 'Tip: Vælg først »Føj til startskærm« i browserens menu, og åbn spillet derfra. Så fylder det '
-    + 'hele skærmen.',
+  ios: 'Tip: Tryk først på Del og »Føj til hjemmeskærm«, og åbn spillet derfra. Så fylder det hele skærmen, og Safari '
+    + 'glemmer ikke dine spil.',
+  android: 'Tip: Vælg først »Installer og opret genvej« eller »Føj til startskærm« i browserens menu, og åbn spillet '
+    + 'derfra. Så fylder det hele skærmen.',
 };
 
 const element = (id) => document.getElementById(id);
