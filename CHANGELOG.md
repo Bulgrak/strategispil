@@ -10,6 +10,13 @@ there are only corrections.
 Before 1.0.0, versions had no numbers. Those changes are listed by the day on which they came to the page. "The
 original" is the game of 1996.
 
+## [1.1.0] - 2026-12-29
+
+### Fixed
+
+- Before the opponent moves, he waits for a moment. That time goes on while a panel is open, as in the original. It used
+  to stand still then.
+
 ## [1.0.1] - 2026-12-29
 
 ### Fixed
@@ -100,5 +107,6 @@ The first version with a number. All three games of the CD are there.
 - The page takes the pictures and sounds from a copy of the player's own CD, which has to be chosen once. It can be put
   on the home screen of a phone, and it also works without a connection.
 
+[1.1.0]: https://github.com/Bulgrak/strategispil/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.0

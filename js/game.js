@@ -199,7 +199,7 @@ export class Game {
   // --- as time goes by
 
   // Lets ms milliseconds pass. While a panel is open, everything stands still. But those who do something every now and
-  // then don't wait longer for that.
+  // then don't wait longer for that, and neither does the computer.
   tick(ms) {
     const { clock, director } = this;
     this.time += ms;
@@ -214,11 +214,11 @@ export class Game {
   // then. 0: in the next frame. Infinity: when somebody touches something. So whatever comes with time has to be a
   // timer of the clock, or in this list. If something is missing there, loop.test.mjs finds out.
   get rest() {
-    const { clock: { now, next }, director, habits, thought, waits } = this;
+    const { clock: { now, next }, director, habits, thought, waits, time } = this;
     if (this.panel || this.isAsleep) return Infinity;
     if (this.held || this.board.isMoving || director.hasNews) return 0;
-    const times = [director.next, now + habits.next - this.time, waits.since + WAIT, this.touched + BREAK];
-    if (thought && thought.since !== null) times.push(this.notBefore(thought.since));
+    const times = [director.next, now + habits.next - time, waits.since + WAIT, this.touched + BREAK];
+    if (thought && thought.since !== null) times.push(now + this.notBefore(thought.since) - time);
     if (this.isAtDoor) {
       const all = [...this.figures.values()];
       if (all.some(({ speaks, speaksUntil }) => speaks && now >= speaksUntil)) return 0;    // it should have been over
@@ -246,20 +246,21 @@ export class Game {
   }
 
   // It waits for a while after everything has become quiet, and moves as soon as it is quiet again after that. A click
-  // on a figure makes no difference to that while, but after one on the board (see tellClick) it begins again.
+  // on a figure or a panel makes no difference to that while, but after a click on the board (see tellClick) it begins
+  // again.
   letComputerPlay() {
-    const { clock } = this;
+    const { clock, time } = this;
     if (!this.thought) {
       const thought = this.thought = { since: null, move: null, error: null, until: clock.now + LONGEST };
       this.ask().then((move) => { thought.move = move; }, (error) => { thought.error = error; });
     }
     const { thought } = this, { move } = thought;
     if (thought.error) throw thought.error;
-    if (thought.since === null) thought.since = clock.now;
+    if (thought.since === null) thought.since = time;
     if (move === null && clock.now >= thought.until) {
       thought.until = Infinity;
       this.computer.hurry();
-    } else if (move !== null && clock.now >= this.notBefore(thought.since)) {
+    } else if (move !== null && time >= this.notBefore(thought.since)) {
       if (!this.isMove(move)) throw new Error(`The computer can't play ${JSON.stringify(move)}`);
       this.playMove(move);
     }
