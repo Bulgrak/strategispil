@@ -12,6 +12,22 @@ original" is the game of 1996.
 
 ## [1.1.0] - 2026-12-29
 
+### Added
+
+- The films of the CD, as in the original. The page takes them from the player's own CD as well, if it gets an image of
+  the whole CD.
+  - The globe shows a film about the history of a game, and "?" one that explains how to play. A tap ends a film.
+  - Once in a while, the teacher holds up a sign with a globe instead of having a hint. A tap on the teacher then shows
+    a short interview about strategy in real life.
+- Who has chosen the CD before can add the films with "Tilføj filmene" on the start page, from an image of the CD or
+  from the files of the films. Saved games stay. Without the films, everything is as it was.
+- The rules of all three games can be read on the start page. In a game, "?" still opens them if the films aren't there.
+- On a computer, the films can also be dragged onto the start page, like the image of the CD before.
+
+### Changed
+
+- With the films, the page keeps about 90 MB on the device. Without them, it is still about 50 MB.
+
 ### Fixed
 
 - Before the opponent moves, he waits for a moment. That time goes on while a panel is open, as in the original. It used

@@ -42,6 +42,7 @@ const KALAHA = {
   choice: { level: 1, each: 3, expert: false },
   sceneOf, figures: FIGURES, board: 1205, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 23000, light: 22190 }, choices: CHOICES, save: SAVE,
+  films: { video: 23500, rules: 23600 }, interview: { comes: 23000, goes: 23001, names: 7100 },
   others: [['IMG ', 22000, 23999], ['IMG ', TAG.picture, TAG.picture], ['IMA ', 22000, 22099]],
   animations: COUNTER_ANIMATIONS,
 };
@@ -57,6 +58,7 @@ export class Kalaha extends Game {
       expert: () => this.isExpert,
       playable: () => (this.isGoing ? playable(this.match.position) : []),
       pointTo: (button, ms) => this.toolbar.pointTo(button, ms),
+      interview: (film) => this.showInterview(film),
     });
   }
 
@@ -65,7 +67,7 @@ export class Kalaha extends Game {
     this.slack = 0;                                    // how far off the finger may be that is down, or was last
   }
 
-  makeTeacher(level) { return new Teacher(this.data, level, this.told); }
+  makeTeacher(level) { return new Teacher(this.data, level, this.told, this.interviews); }
 
   // The board as it is now. Before a game, all stones are in the stores. before: see ../game.js. The stones fly then.
   show(before = null) {

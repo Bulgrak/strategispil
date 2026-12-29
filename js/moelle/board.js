@@ -16,6 +16,7 @@ const BEHAVIOURS = {
   1005009: 'pointToPlay', 1005010: 'pointToRules',
   1005011: 'move', 1005012: 'move', [PUT]: 'move', [LEAP]: 'move', [SLIDE]: 'move',
   1005017: 'clear',
+  1005033: 'showInterview',
   1005038: 'lightSecond', 1005039: 'lightSecond',
   1005040: 'countDown',
 };
@@ -41,9 +42,10 @@ const BARREL = {
 export class Board extends Performer {
   // expert(): whether pieces jump instead of moving. movable(), takeable(): the places of the pieces that can be moved
   // or taken now. next(): the player whose turn it is. pointTo(button, ms): lets a button of the toolbar light up.
-  constructor({ data, clock, sound }, scene, { expert, movable, takeable, next, pointTo }) {
+  // interview(film): shows it.
+  constructor({ data, clock, sound }, scene, { expert, movable, takeable, next, pointTo, interview }) {
     super(clock, BEHAVIOURS, LASTING);
-    Object.assign(this, { data, sound, scene, expert, movable, takeable, next, pointTo });
+    Object.assign(this, { data, sound, scene, expert, movable, takeable, next, pointTo, interview });
     this.kind = KINDS[scene.pieces];
     // From back to front. at: a place, PILE or AWAY. home, spot: the points where it lies in the pile, and where it
     // lies now; null if it can't be seen there. step, since: what it is doing. shines: it stays lit. isInFront:
@@ -141,6 +143,8 @@ export class Board extends Performer {
   pointToPlay() { this.pointTo('play', LIGHT); this.last(LIGHT, () => {}); }
 
   pointToRules() { this.pointTo('rules', LIGHT); this.last(LIGHT, () => {}); }
+
+  showInterview({ film }) { this.interview(film); }
 
   // --- pieces
 

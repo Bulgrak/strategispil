@@ -4,6 +4,9 @@
 
 import { ANSWER, Director, MOVE, TALK, readSigns, readSteps } from './director.js';
 import { Figure, Habits, animationsOf } from './figure.js';
+import { Film } from './film.js';
+import { Films } from './films.js';
+import { Interview, Interviews } from './interview.js';
 import { Noises } from './noises.js';
 import { ADVICE, ChoicePanel, LEVELS, Panel } from './panels.js';
 import { Toolbar } from './toolbar.js';
@@ -37,8 +40,8 @@ const TWICE = { ms: 500, spot: 4 };
 
 // What a game needs from the data file: all tables, the animations of its figures with their pictures and sounds,
 // and its other pictures and sounds. kind: { figures, choices, others: [[type, first number, last number]],
-// animations }.
-const TABLES = ['PAL ', 'TER ', 'TLP ', 'TTR ', 'TRR ', 'TRC ', 'TCR ', 'teb '];
+// animations, interview }.
+const TABLES = ['PAL ', 'TER ', 'TLP ', 'TTR ', 'TRR ', 'TRC ', 'TCR ', 'teb ', 'vib '];
 
 // Whether the data file has the game in it. (Other CDs from Edmark have a file of the same kind.)
 export function hasGame(data, { figures, others }) {
@@ -47,12 +50,13 @@ export function hasGame(data, { figures, others }) {
 }
 
 // Loads all that a game needs, so that nothing has to wait for it later.
-export async function loadGame(data, { figures, choices, others, animations = [] }) {
+export async function loadGame(data, { figures, choices, others, animations = [], interview }) {
+  const { comes, goes, names } = interview, ofFigures = (figure) => animationsOf(data, figure);
   await data.loadEntries(TABLES.flatMap((type) => data.numbers(type).map((number) => type + number)));
-  const all = [...animations, ...Object.values(figures).flatMap((figure) => animationsOf(data, figure))];
+  const all = [comes, goes, ...animations, ...Object.values(figures).flatMap(ofFigures)];
   await data.loadEntries(all.map((number) => 'ANIM' + number));
-  const ofPanel = [ADVICE, choices.click].map((number) => ['IMA ', number, number]);
-  const besides = [...others, ...ofPanel].flatMap(([type, first, last]) => data.numbers(type)
+  const more = [['IMG ', names, names + 15], ...[ADVICE, choices.click].map((number) => ['IMA ', number, number])];
+  const besides = [...others, ...more].flatMap(([type, first, last]) => data.numbers(type)
     .filter((number) => number >= first && number <= last).map((number) => type + number));
   await data.loadEntries([...besides, ...all.flatMap((number) => data.usedBy(number))]);
 }
@@ -66,6 +70,8 @@ export async function loadGame(data, { figures, choices, others, animations = []
 //   waits: if nothing happens for a while, somebody says something: { stage: [event, ...] }. The last one comes again
 //     and again.
 //   toolbar, choices, save: what the toolbar and the panels look like
+//   films: the numbers of those that two of the toolbar's buttons show: { video: its history, rules: how to play it }
+//   interview: what the interviews look like, see interview.js
 //
 // Besides, these methods:
 //   makeBoard(scene): the board. The director lets it do things (see director.js). back() and front() are the parts of
@@ -97,9 +103,12 @@ export class Game {
   // { load(), save(value) }.
   // leave(): goes back to where the game has been chosen. showRules(): opens the page with the rules. told: how often
   // each hint has come since the page was opened, and what is said only once: choices, about what can be chosen, and in
-  // Kalaha tag. The game goes on with it.
-  constructor({ data, clock, sound, computer, memory, leave, showRules, told = {} }) {
-    Object.assign(this, { data, clock, sound, computer, memory, goBack: leave, showRules, told });
+  // Kalaha tag. The game goes on with it. films, interviews: see films.js and interview.js. There may be none.
+  constructor({
+    data, clock, sound, computer, memory, leave, showRules, told = {}, films = new Films(),
+    interviews = new Interviews(data, films, { load: () => null, save() {} }),
+  }) {
+    Object.assign(this, { data, clock, sound, computer, memory, goBack: leave, showRules, told, films, interviews });
     const { choice, results, match } = memory.load() || {};
     this.choice = { ...this.kind.choice, ...choice };
     this.results = results || { level: 1, games: 0 };
@@ -107,7 +116,8 @@ export class Game {
     // A game whose level has been completed only goes on if its last move was taken back. It does so at the next level.
     if (this.match && this.match.levelDone) this.match.level = this.choice.level;
     this.toolbar = new Toolbar(this, (button) => this.may(button), this.kind.toolbar);
-    this.panel = null;
+    this.panel = null;           // or a film
+    this.interview = null;       // the last one that the teacher has shown. Its frame may still be going away
     this.held = null;            // what is being pressed: { target, on }
     this.onPanel = null;         // where a panel has been pressed last, and when
     this.hasBegun = false;       // see begin()
@@ -198,14 +208,21 @@ export class Game {
 
   // --- as time goes by
 
-  // Lets ms milliseconds pass. While a panel is open, everything stands still. But those who do something every now and
-  // then don't wait longer for that, and neither does the computer.
+  // Lets ms milliseconds pass. While a panel is open or a film is shown, everything else stands still. But those who do
+  // something every now and then don't wait longer for that, and neither does the computer. When a film is over, the
+  // game goes on at once.
   tick(ms) {
-    const { clock, director } = this;
+    const { clock, director, panel } = this;
     this.time += ms;
-    if (this.panel || this.isAsleep) return;
-    clock.advance(ms);
+    if (panel) {
+      panel.tick(ms);
+      if (!panel.isOver) return;
+      this.closePanel();
+    }
+    if (this.isAsleep) return;
+    clock.advance(panel ? 0 : ms);
     director.tick();
+    if (this.panel) return;                                    // the teacher has just begun to show an interview
     if (clock.now - this.touched >= BREAK) this.fallAsleep(); else this.goOn();
     if (!this.panel && !this.isAsleep) this.habits.tick(this.time, () => this.isQuiet);
   }
@@ -214,8 +231,9 @@ export class Game {
   // then. 0: in the next frame. Infinity: when somebody touches something. So whatever comes with time has to be a
   // timer of the clock, or in this list. If something is missing there, loop.test.mjs finds out.
   get rest() {
-    const { clock: { now, next }, director, habits, thought, waits, time } = this;
-    if (this.panel || this.isAsleep) return Infinity;
+    const { clock: { now, next }, director, habits, thought, waits, time, panel } = this;
+    if (panel) return panel.rest;
+    if (this.isAsleep) return Infinity;
     if (this.held || this.board.isMoving || director.hasNews) return 0;
     const times = [director.next, now + habits.next - time, waits.since + WAIT, this.touched + BREAK];
     if (thought && thought.since !== null) times.push(now + this.notBefore(thought.since) - time);
@@ -228,6 +246,9 @@ export class Game {
     const most = thought && thought.move === null ? OFTEN : SELDOM;
     return Math.min(most, next - now, ...times.filter((at) => at > now).map((at) => at - now));
   }
+
+  // Whether a film is shown. Nobody has to touch anything for a long time then.
+  get showsFilm() { return this.panel !== null && this.panel.rest < Infinity; }
 
   // What comes when nobody has anything to say any more.
   goOn() {
@@ -389,11 +410,18 @@ export class Game {
 
   // Lets the teacher say what she has found (see hints.js), if that isn't null. Each step with a mark in the tables
   // counts for the limits: her sign, and with every click on her, what she says and mostly the light on the board, too.
-  // So a hint that somebody has asked for comes less often.
+  // So a hint that somebody has asked for comes less often. An interview only counts when somebody has seen it.
   tellHint(hint) {
     if (!hint) return;
-    const { event, first, second } = hint, { teacher, match: { told } } = this;
-    this.director.post(event, TALK, { first, second, counted: () => { teacher.has(event, told); this.save(); } });
+    const { event, ...details } = hint, { teacher, match: { told } } = this;
+    this.director.post(event, TALK, { ...details, counted: () => { teacher.has(event, told); this.save(); } });
+  }
+
+  // Somebody has clicked on the teacher when she had an interview to show. film: its number, see interview.js.
+  showInterview(film) {
+    const { kind, teacher, match: { told } } = this;
+    this.open(new Interview(this, kind.interview, film, () => { teacher.hasShown(film, told); this.save(); }));
+    this.interview = this.panel;
   }
 
   save() {
@@ -411,6 +439,7 @@ export class Game {
   // Nothing is heard of the game any more, wherever it was. The page can take it away like that at any time.
   close() {
     this.computer.stop();
+    if (this.panel) this.panel.hush();                         // a film may not have begun yet
     this.sound.silence();
   }
 
@@ -420,10 +449,12 @@ export class Game {
   // it goes down, and that it is still there when it goes up. Only figures don't wait for that, see answer().
   // slack: how far off a finger may be, in pixels of the picture. The mouse is exact.
   press(x, y, slack = 0) {
+    const { panel } = this;
     this.wake();
-    if (this.panel) {
-      this.panel.press(x, y);
+    if (panel) {
+      panel.press(x, y);
       this.onPanel = { x, y, at: this.clock.now };
+      if (panel.isOver) this.closePanel();
       return;
     }
     const on = !this.isSecondHalf(x, y, slack);
@@ -438,7 +469,7 @@ export class Game {
     this.click(target);
   }
 
-  // Whether that is only the rest of a double click on a button that has closed a panel. It means nothing on the board.
+  // Whether that is only the rest of a double click that has closed a panel or a film. It means nothing on the board.
   isSecondHalf(x, y, slack) {
     const { onPanel: first, clock } = this;
     return first !== null && clock.now - first.at < TWICE.ms
@@ -494,7 +525,7 @@ export class Game {
   may(button) {
     if (this.panel && this.panel.choice) return false;
     switch (button) {
-      case 'video': return false;                    // the history videos aren't part of this version
+      case 'video': return this.films.has(this.kind.films.video);
       case 'back': return this.match !== null && this.match.past.length > 0;
       case 'forward': return this.match !== null && this.match.future.length > 0;
       default: return true;
@@ -540,7 +571,8 @@ export class Game {
 
   // A button of the toolbar.
   use(button) {
-    const { match, kind } = this;
+    const { match, kind, films } = this, film = kind.films[button];
+    if (films.has(film)) { this.open(new Film(this, film)); return; }
     switch (button) {
       case 'leave':
         if (this.isGoing && match.past.length) { this.open(new Panel(this, kind.save)); break; }
@@ -562,27 +594,29 @@ export class Game {
   openChoices() {
     const { told } = this, panel = new ChoicePanel(this, this.kind.choices, { ...this.choice });
     this.open(panel);
+    this.welcoming = false;
     if (told.choices) return;
     told.choices = 1;                                         // the first time since the page was opened
     panel.advise();
   }
 
+  // A panel or a film. If somebody was just saying hello, the choices come after a film.
   open(panel) {
     this.cancel();                     // it can come by itself while a finger is down
     this.finish();
-    this.welcoming = false;
     this.panel = panel;
   }
 
   // Ends whatever goes on, even a blink. Nobody goes on talking afterwards.
   finish() {
     this.director.hush();
-    for (const one of [this.board, ...this.figures.values()]) one.finish();
+    for (const one of [this.board, ...this.figures.values(), this.interview]) if (one) one.finish();
   }
 
   closePanel() {
-    if (this.panel) this.panel.hush();
+    const { panel } = this;
     this.panel = null;
+    if (panel) { panel.hush(); panel.leave(); }
     this.wake();
   }
 
@@ -615,9 +649,10 @@ export class Game {
   get background() { return this.scene.background; }
 
   parts() {
+    const { board, figures, toolbar, interview, panel } = this, onTop = new Set([interview, panel]);
     return [
-      ...this.board.back(), ...[...this.figures.values()].flatMap((figure) => figure.parts()), ...this.board.front(),
-      ...this.toolbar.parts(), ...(this.panel ? this.panel.parts() : []),
+      ...board.back(), ...[...figures.values()].flatMap((figure) => figure.parts()), ...board.front(),
+      ...toolbar.parts(), ...[...onTop].flatMap((one) => (one ? one.parts() : [])),
     ];
   }
 }

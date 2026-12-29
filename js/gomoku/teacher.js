@@ -153,7 +153,7 @@ function fill(rows, length, before, behind) {
 export const CONDITIONS = { after: AFTER, before: { ...COULD, ...OPPONENT_HAS } };
 
 export class Teacher extends Hints {
-  constructor(data, level, told) { super(data, HINTS + level, CONDITIONS, told); }
+  constructor(data, level, told, interviews) { super(data, HINTS + level, CONDITIONS, told, interviews); }
 
   // The most important thing to say after a move, or null; see find in ../hints.js.
   lookAt({ player, place, after }, told) { return this.find(player === CHILD, { now: after, place }, told); }

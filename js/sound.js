@@ -66,8 +66,18 @@ export class Sound {
   // Returns something with stop(), and isHeard: whether it isn't over yet. again: whether it goes on and on until then.
   play(number, { again = false } = {}) {
     if (!this.context || !this.data.has('IMA ', number)) return { stop() {}, isHeard: false };
-    const source = this.context.createBufferSource(), { playing } = this;
-    source.buffer = this.buffer(number);
+    return this.playBuffer(this.buffer(number), again);
+  }
+
+  // The same for a sound that isn't one of the game's: { rate, samples }. It isn't kept.
+  playSamples(sound) {
+    return this.context ? this.playBuffer(this.bufferOf(sound), false) : { stop() {}, isHeard: false };
+  }
+
+  // time: how many ms one has heard of it. The loudspeaker can be a good while behind.
+  playBuffer(buffer, again) {
+    const { context, playing } = this, source = context.createBufferSource(), since = context.currentTime;
+    source.buffer = buffer;
     source.loop = again;
     source.connect(this.output);
     source.start();
@@ -75,6 +85,7 @@ export class Sound {
     const one = {
       stop() { over(); try { source.stop(); } catch { /* it is over already */ } },
       get isHeard() { return playing.has(one); },
+      get time() { return (context.currentTime - since - (context.outputLatency || 0)) * 1000; },
     };
     source.onended = over;
     playing.add(one);
@@ -86,12 +97,7 @@ export class Sound {
   silence() { for (const one of [...this.playing]) one.stop(); }
 
   buffer(number) {
-    let buffer = this.buffers.get(number);
-    if (!buffer) {
-      const { rate, samples } = this.data.sound(number);
-      buffer = this.context.createBuffer(1, samples.length, rate);
-      buffer.getChannelData(0).set(samples);
-    }
+    const buffer = this.buffers.get(number) || this.bufferOf(this.data.sound(number));
     this.buffers.delete(number);
     this.buffers.set(number, buffer);
     let seconds = 0;
@@ -101,6 +107,12 @@ export class Sound {
       this.buffers.delete(old);
       seconds -= duration;
     }
+    return buffer;
+  }
+
+  bufferOf({ rate, samples }) {
+    const buffer = this.context.createBuffer(1, samples.length, rate);
+    buffer.getChannelData(0).set(samples);
     return buffer;
   }
 }

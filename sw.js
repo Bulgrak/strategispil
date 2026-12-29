@@ -6,14 +6,15 @@
 
 // Has to change with every change to one of the files. "npm run version" sees to that, and to the list. The tests notice
 // if somebody has forgotten it.
-const VERSION = '10843db97f91';
+const VERSION = '64dc0d986be3';
 const FILES = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512-maskable.png', 'icons/icon-512.png', 'icons/icon.svg',
   'icons/tab.svg',
   './', 'manifest.webmanifest', 'style.css',
-  'js/byhand.js', 'js/cd.js', 'js/chance.js', 'js/clock.js', 'js/director.js', 'js/figure.js', 'js/game.js',
-  'js/gamedata.js', 'js/hints.js', 'js/lens.js', 'js/loop.js', 'js/main.js', 'js/memory.js', 'js/menu.js',
-  'js/noises.js', 'js/panels.js', 'js/performer.js', 'js/screen.js', 'js/sound.js', 'js/stage.js', 'js/store.js',
+  'js/avi.js', 'js/byhand.js', 'js/cd.js', 'js/chance.js', 'js/cinepak.js', 'js/clock.js', 'js/director.js',
+  'js/figure.js', 'js/film.js', 'js/films.js', 'js/game.js', 'js/gamedata.js', 'js/hints.js', 'js/interview.js',
+  'js/lens.js', 'js/loop.js', 'js/main.js', 'js/memory.js', 'js/menu.js', 'js/msadpcm.js', 'js/noises.js',
+  'js/panels.js', 'js/performer.js', 'js/rle.js', 'js/screen.js', 'js/sound.js', 'js/stage.js', 'js/store.js',
   'js/think.js', 'js/toolbar.js', 'js/wav.js', 'js/ways.js',
   'js/gomoku/board.js', 'js/gomoku/computer-worker.js', 'js/gomoku/computer.js', 'js/gomoku/game.js',
   'js/gomoku/hand.js', 'js/gomoku/panel.js', 'js/gomoku/rows.js', 'js/gomoku/rules.js', 'js/gomoku/scenes.js',

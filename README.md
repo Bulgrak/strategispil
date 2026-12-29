@@ -13,8 +13,8 @@ Danish.
 
 ![A board of each game with pieces on it: Mølle, Go-Moku and Kalaha](readme/boards.svg)
 
-This is only a drawing. The game itself has the pictures and sounds of 1996, which the page takes from your own CD. They
-belong to Edmark, so they aren't in this repository, and there are no screenshots either.
+This is only a drawing. The game itself has the pictures, sounds and films of 1996, which the page takes from your own
+CD. They belong to Edmark, so they aren't in this repository, and there are no screenshots either.
 
 The program is new, but plays like the one from 1996. It never sends the CD's data or your games anywhere.
 
@@ -27,19 +27,27 @@ The program is new, but plays like the one from 1996. It never sends the CD's da
      iPad, you may have to tap "More" or "View More" after "Share".
    * Android, in Chrome: tap the three dots, then "Install and create shortcut" and "Install". Older versions and other
      browsers may call it "Add to home screen".
-2. Tap "Vælg fil" ("Choose file") and pick the file `TOUCAN.ELF` (49 MB) from the folder `DATA` on your CD, or an image
-   of the whole CD (`.iso`, `.bin`, `.img` or `.mdf`). You can bring it to a phone with iCloud Drive, OneDrive or a
-   cable, for example. The page only needs it once. From then on, you can also play without a connection.
+2. Tap "Vælg fil" ("Choose file") and pick an image of your whole CD (`.iso`, `.bin`, `.img` or `.mdf`). The file
+   `TOUCAN.ELF` (49 MB) from the folder `DATA` on the CD is enough, too, but then there are no films. You can bring the
+   file to a phone with iCloud Drive, OneDrive or a cable, for example. On a computer, you can also drag it onto the
+   page. The page only needs it once. From then on, you can also play without a connection.
 3. Tap "Spil" ("Play") and choose a game. After the greeting, you choose the level, whether you play as a beginner or an
    expert, and whether there are one or two players.
 
 If a game is still going on when you come back, "Fortsæt spillet" ("Continue the game") leads to it, and "Vælg et andet
 spil" ("Choose another game") to the menu.
 
+If the films are missing, "Tilføj filmene" ("Add the films") on the start page adds them. Pick an image of the CD there,
+or the films themselves, all at once: the files ending in `.AVI` in the folder `DATA\WINRES` on the CD. The page keeps
+about 40 MB of them. Your games stay.
+
 ## Playing
 
 * Hold a phone sideways: the game is much larger then.
-* "?" explains the rules and the buttons, in Danish.
+* "?" shows a film that explains how to play, and the globe one about the history of the game. Both are in Danish. A tap
+  ends a film. Without the films, "?" opens the rules, and the globe is grey.
+* "Sådan spiller du" ("How to play") on the start page leads to the rules of all three games. They explain the buttons,
+  too, and are in Danish.
 * In Mølle, tap a free place to put a piece there. Later, tap the piece that you want to move, and then its new place.
   You can also drag the pieces.
 * In Go-Moku, tap a free square. You can also put your finger on another free square, slide the stone to the right one,
@@ -53,11 +61,12 @@ spil" ("Choose another game") to the menu.
 * The other figure is your teacher. If you play against the computer as a beginner, tap it when it is your turn, and it
   gives you a hint, if it has one. The teacher is the seagull in Mølle, the monkey in Go-Moku and the hyena in Kalaha.
   On levels 9 and 10, it is the wooden figures in Mølle, the turtle in Go-Moku and the bird in Kalaha.
+* Once in a while, the teacher holds up a sign with a globe instead. Tap the teacher then, and you see a short interview
+  about strategy in real life. That needs the films, too.
 * Tap a figure, and it says again what it said last, or something new. Tap the picture to skip a greeting or a goodbye.
 * The hand leads from a game to the menu. In the middle of a game, it asks first whether to keep it. In the menu, the
   hand ends everything. If the window stays open then, close it yourself.
-* Not there: the tutorials, the history videos behind the globe, and the list of players. All who play in the same
-  browser go on from the same level.
+* Not there: the list of players. All who play in the same browser go on from the same level.
 
 ## What the page keeps
 
@@ -68,7 +77,8 @@ spil" ("Choose another game") to the menu.
 * It is gone if you delete what the browser has kept for the page. Private windows forget it when you close them.
 * Safari may delete it when you haven't played for a week, but not if you play from the home screen. Other browsers may
   do so when space runs short.
-* "Fjern cd'ens data" ("Remove the CD's data") on the start page frees about 50 MB. Your games stay.
+* "Fjern cd'ens data" ("Remove the CD's data") on the start page frees about 90 MB, or 50 MB if there are no films. Your
+  games stay.
 
 ## What it needs
 
@@ -98,11 +108,13 @@ folder, and open <http://localhost:8000/>. On `localhost`, the page does without
 | --- | --- |
 | `index.html`, `style.css`, `js/main.js` | The start page, the rules, and what leads to a game |
 | `js/cd.js`, `js/gamedata.js`, `js/wav.js` | Read an image of the CD, the game's data file and its sounds |
+| `js/films.js`, `js/avi.js`, `js/rle.js`, `js/cinepak.js`, `js/msadpcm.js` | Read the films, which no browser plays |
+| `js/film.js`, `js/interview.js` | Show a film, and the teacher's interviews |
 | `js/stage.js`, `js/screen.js`, `js/sound.js` | The picture and the sound |
 | `js/director.js`, `js/figure.js` | Who says and does what when |
 | `js/game.js` | What the three games have in common |
 | `js/moelle/`, `js/gomoku/`, `js/kalaha/` | Each game: its rules, board, teacher and computer player |
-| `js/store.js`, `js/memory.js` | Keep the data of the CD and saved games on the device |
+| `js/store.js`, `js/memory.js` | Keep the data and the films of the CD, and saved games, on the device |
 | `sw.js` | Keeps the files of the page on the device, for playing without a connection |
 
 When a file of the page changes, `VERSION` in `sw.js` has to change, too. Otherwise, devices that have the page already

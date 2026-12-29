@@ -164,7 +164,7 @@ export const CONDITIONS = { after: AFTER, before: { ...before, ...OPPONENT_HAS }
 const NOTHING = { opened: null, fork: null, double: null };
 
 export class Teacher extends Hints {
-  constructor(data, level, told) { super(data, 9000 + level, CONDITIONS, told); }
+  constructor(data, level, told, interviews) { super(data, 9000 + level, CONDITIONS, told, interviews); }
 
   // Has a look at a move. last: the one before it, { player, from, to }, or null. told: how often each hint has come in
   // this game. Returns null, or what to say about the move or about the child's next one: { event, first, second }.

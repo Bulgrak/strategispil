@@ -1,10 +1,12 @@
 // The page around the games: takes the player's CD, starts a game, and passes on time, fingers, mouse and keys.
 
-import { NotTheGame, findGameData } from './cd.js';
+import { NotTheGame, findFilms, findGameData } from './cd.js';
 import { Clock } from './clock.js';
+import { Films } from './films.js';
 import { GameData } from './gamedata.js';
 import { chooseMove as chooseSquare } from './gomoku/computer.js';
 import { Gomoku, hasGomoku, loadGomoku } from './gomoku/game.js';
+import { Interviews } from './interview.js';
 import { chooseHole } from './kalaha/computer.js';
 import { Kalaha, hasKalaha, loadKalaha } from './kalaha/game.js';
 import { Loop } from './loop.js';
@@ -15,7 +17,7 @@ import { Moelle, hasMoelle, loadMoelle } from './moelle/game.js';
 import { Screen } from './screen.js';
 import { Sound } from './sound.js';
 import { Stage } from './stage.js';
-import { forgetGameData, keepGameData, storedGameData } from './store.js';
+import { forgetGameData, keepFilms, keepGameData, storedFilms, storedGameData } from './store.js';
 import { Thinker } from './think.js';
 
 // The games, by the names that they have in the menu, in the HTML, and in what is kept for the next time.
@@ -33,7 +35,8 @@ const GAMES = {
     computer: new Thinker(new URL('./kalaha/computer-worker.js', import.meta.url), chooseHole),
   },
 };
-const LAST = 'last';                 // under this name, the page keeps which one was played last
+// Under these names, the page keeps which game was played last, and which interviews somebody has seen.
+const LAST = 'last', SEEN = 'interviews';
 
 const TEXTS = {
   image: 'Filen er ikke en kopi af cd\'en. Vælg en .iso-fil eller filen TOUCAN.ELF.',
@@ -44,6 +47,10 @@ const TEXTS = {
     + 'igen.',
   notKept: 'Spillets data kunne ikke gemmes på enheden. Måske er der ikke plads nok. Du kan godt spille nu, men skal '
     + 'vælge filen igen næste gang.',
+  filmsNotKept: 'Filmene kunne ikke gemmes på enheden. Måske er der ikke plads nok. Du kan godt se dem nu, men skal '
+    + 'tilføje dem igen næste gang.',
+  films: 'Filmene er på plads. Du kan se dem i spillene med »?« og globussen.',
+  someFilms: 'Nogle af filmene er på plads, men der mangler stadig nogle.',
   notSaved: 'Dine spil kan ikke gemmes på enheden. Når du lukker siden, er de væk.',
   lost: 'Dit sidste spil kan ikke fortsætte. Du kan begynde et nyt.',
   wrong: 'Der gik noget galt. Prøv igen.',
@@ -55,13 +62,21 @@ const TEXTS = {
     + 'derfra. Så fylder det hele skærmen.',
 };
 
+// What is said about files in which there should be films, if it is something else.
+const ABOUT_FILMS = {
+  image: 'Det er hverken filmene eller en kopi af cd\'en. Vælg en .iso-fil eller filerne i mappen WINRES.',
+  cd: 'Der er ingen af spillenes film i det, du har valgt.',
+  incomplete: 'En af filerne er ikke hel. Kopiér den én gang til, og prøv igen.',
+};
+
 const element = (id) => document.getElementById(id);
 const canvas = element('picture'), rules = element('rules'), screen = new Screen(canvas);
 const loop = new Loop({ pass: (ms) => page.game.tick(ms), show: draw, rest: () => page.game.rest, fail: mend });
 // game: what is shown, a game or the menu. name: which game, or null. way: what it goes on from, see putGame(). loads:
-// for each game, the promise that its data is there.
+// for each game, the promise that its data is there. films, interviews: see films.js and interview.js.
 export const page = {
-  data: null, stage: null, sound: null, game: null, name: null, way: 0, loads: {}, state: 'opening', loop,
+  data: null, stage: null, sound: null, films: new Films(), interviews: null, game: null, name: null, way: 0,
+  loads: {}, state: 'opening', loop,
 };
 
 // --- the start page
@@ -73,6 +88,8 @@ function show(state, problem = '') {
     part.hidden = !part.dataset.when.split(' ').includes(state);
   }
   element('problem').textContent = problem;
+  element('news').textContent = '';
+  element('progress').value = 0;
   raise();
   go();
 }
@@ -93,23 +110,68 @@ async function takeFile(file) {
   let problem = '';
   show('copying');
   try {
-    const source = await findGameData(file);
+    const source = await findGameData(file), { size, films } = source;
     let data = await GameData.from(source);
     if (!data.isWhole) throw new NotTheGame('incomplete');
     if (!Object.values(GAMES).every(({ has }) => has(data))) throw new NotTheGame('cd');
+    const tell = tellProgress([source, ...films]);
     try {
-      await keepGameData(source, (done) => { element('progress').value = done; });
+      await keepGameData(source, tell);
       data = await storedGameData(data.piece) || data;       // a phone may not give the file itself any more
     } catch (error) { console.error(error); problem = TEXTS.notKept; }
-    await prepare(data, problem);
+    problem ||= await keepAll(films, (bytes) => tell(size + bytes));
+    await prepare(data, problem, films);
   } catch (error) {
     console.error(error);
     show('cd', TEXTS[error instanceof NotTheGame ? error.reason : 'unreadable']);
   }
 }
 
-async function prepare(data, problem) {
+// Somebody who has the games already adds the films.
+async function takeFilms(files) {
+  let problem = '', isNews = false;
+  element('add').close();
+  show('copying');
+  try {
+    const films = await findFilms(files);
+    problem = await keepAll(films, tellProgress(films));
+    await gatherFilms(films);
+    isNews = !problem;
+  } catch (error) {
+    console.error(error);
+    problem = error instanceof NotTheGame ? ABOUT_FILMS[error.reason] : TEXTS.unreadable;
+  }
+  await openStart(problem);
+  if (isNews) element('news').textContent = page.films.areAllThere ? TEXTS.films : TEXTS.someFilms;
+}
+
+// Shows how many bytes of these files have been copied.
+function tellProgress(files) {
+  const all = files.reduce((sum, { size }) => sum + size, 0);
+  return (bytes) => { element('progress').value = bytes / all; };
+}
+
+// Keeps films on the device. Promises what went wrong with that, or ''.
+async function keepAll(films, tell) {
+  if (!films.length) return '';
+  try { await keepFilms(films, tell); } catch (error) { console.error(error); return TEXTS.filmsNotKept; }
+  return '';
+}
+
+// Which films there are now. chosen: those that the player has just chosen. If they couldn't be kept, one can see them
+// all the same, for as long as the page is there.
+async function gatherFilms(chosen = []) {
+  let stored = [];
+  try { stored = await storedFilms(); } catch (error) { console.error(error); }
+  page.films = new Films([...chosen, ...stored]);
+  page.interviews = new Interviews(page.data, page.films, {
+    load: () => memory.load(SEEN), save: (value) => memory.save(SEEN, value),
+  });
+}
+
+async function prepare(data, problem, films) {
   Object.assign(page, { data, stage: new Stage(data), sound: new Sound(data), loads: {} });
+  await gatherFilms(films);
   await openStart(problem);
   // All games, so that nobody has to wait later, or do without them if the device doesn't give the data any more then.
   for (const name of Object.keys(GAMES)) load(name).catch(console.error);
@@ -125,8 +187,7 @@ function load(name) {
 async function openStart(problem, anew) {
   show('opening');
   await loadMenu(page.data);
-  const kept = memory.load(LAST), last = Object.keys(GAMES).includes(kept) ? kept : 'kalaha';
-  const { match } = memory.load(last) || {}, wasGoing = Boolean(match) && !match.over;
+  const last = lastGame(), { match } = memory.load(last) || {}, wasGoing = Boolean(match) && !match.over;
   // Meanwhile, somebody may have played in another window. Then this isn't what went wrong.
   if (anew && memory.texts.get(last) !== stuck) { anew = null; problem = TEXTS.wrong; }
   if (wasGoing) {
@@ -140,10 +201,16 @@ async function openStart(problem, anew) {
   showStart(problem, anew);
 }
 
+function lastGame() {
+  const kept = memory.load(LAST);
+  return Object.keys(GAMES).includes(kept) ? kept : 'kalaha';
+}
+
 let fresh = null;                        // what the button for beginning anew does, if there is one: { name, way }
 function showStart(problem, anew = null) {
   element('play').textContent = page.game.isGoing ? 'Fortsæt spillet' : 'Spil';
   element('choose').hidden = page.name === null;           // behind it is the menu already
+  element('more').hidden = page.films.areAllThere;
   fresh = anew;
   element('fresh').hidden = !fresh;
   if (fresh) element('fresh').textContent = fresh.way === 1 ? 'Begynd et nyt spil' : 'Begynd helt forfra';
@@ -196,12 +263,13 @@ const WAYS = [(kept) => kept, (kept) => ({ ...kept, match: null }), () => null];
 // that is possible, but what was kept stays until there is something else to keep. If none is, something else is wrong
 // with this game. In the menu, there are still the others.
 function putGame(name, first = 0) {
-  const { data, sound } = page, { title, Game, computer, told } = GAMES[name];
+  const { data, sound, films, interviews } = page, { title, Game, computer, told } = GAMES[name];
   let wrong = null;
   for (let way = memory.load(name) === null ? WAYS.length - 1 : first; way < WAYS.length; way++) {
     try {
       put(new Game({
-        data, clock: new Clock(), sound, computer, told, leave: openMenu, showRules: () => showRules(name),
+        data, clock: new Clock(), sound, computer, told, films, interviews, leave: openMenu,
+        showRules: () => showRules(name),
         memory: {
           load: () => WAYS[way](memory.load(name)),
           save: (value) => { if (memory.isOutdated(name)) catchUp(); else memory.save(name, value); },
@@ -254,19 +322,24 @@ addEventListener('storage', catchUp);
 
 // The choice is only forgotten when the next one begins, so that the same file can be chosen again. Before that, a
 // phone could throw away its copy of the file while it is being read.
-element('file').addEventListener('click', ({ target }) => { target.value = ''; });
-element('file').addEventListener('change', ({ target }) => {
-  const [file] = target.files;
-  if (file) takeFile(file);
-});
+for (const [id, take] of [['file', ([file]) => takeFile(file)], ['films', (all) => takeFilms(all).catch(giveUp)]]) {
+  element(id).addEventListener('click', ({ target }) => { target.value = ''; });
+  element(id).addEventListener('change', ({ target }) => { if (target.files.length) take([...target.files]); });
+}
 addEventListener('dragover', (event) => event.preventDefault());
 addEventListener('drop', (event) => {
   event.preventDefault();
-  const [file] = event.dataTransfer.files;
-  if (file && page.state === 'cd') takeFile(file);
+  const files = [...event.dataTransfer.files];
+  if (files.length && page.state === 'cd') takeFile(files[0]);
+  if (files.length && page.state === 'ready' && !page.films.areAllThere) takeFilms(files).catch(giveUp);
 });
 
-element('remove').addEventListener('click', () => { element('sure').returnValue = ''; element('sure').showModal(); });
+element('more').addEventListener('click', () => element('add').showModal());
+element('remove').addEventListener('click', () => {
+  element('used').textContent = Math.round((page.data.size + page.films.size) / 1e7) * 10;
+  element('sure').returnValue = '';
+  element('sure').showModal();
+});
 element('sure').addEventListener('close', async ({ target }) => {
   if (target.returnValue !== 'remove') return;
   await forgetGameData().catch(console.error);
@@ -359,20 +432,37 @@ for (const [id, open] of [
 // it shows the rules.
 function go() {
   const goes = page.state === 'playing' && !rules.open && !document.hidden;
-  if (goes) loop.start(); else loop.stop();
+  if (goes) loop.start(); else { loop.stop(); keepLight(false); }
   if (goes) page.sound.go(); else page.sound?.pause();
 }
 
 function draw() {
   const { game, stage } = page;
   if (stage.draw(game.background, game.parts())) screen.show(stage);
+  if (loop.isOn) keepLight(Boolean(game.showsFilm));
 }
 
-function showRules(name) {
+// A phone switches its screen off when nobody touches it for a while. During a film, it is asked not to do that.
+let light = null;                      // promises what keeps the screen on, or nothing if the device doesn't want to
+function keepLight(isWanted) {
+  if (isWanted === (light !== null)) return;
+  if (isWanted) light = Promise.resolve(navigator.wakeLock?.request('screen')).catch(() => {});
+  else { light.then((lock) => lock?.release()).catch(() => {}); light = null; }
+}
+
+// The rules of a game. If they are opened from the start page, one can go on to those of the others.
+function showRules(name, isPlaying = true) {
   for (const part of rules.querySelectorAll('[data-game]')) part.hidden = part.dataset.game !== name;
-  rules.showModal();
+  for (const button of element('which').children) button.setAttribute('aria-pressed', button.value === name);
+  element('which').hidden = isPlaying;
+  element('back').textContent = isPlaying ? 'Spil videre' : 'Luk';
+  if (!rules.open) rules.showModal();
   rules.scrollTop = 0;
   go();
+}
+for (const button of element('which').children) button.addEventListener('click', () => showRules(button.value, false));
+for (const button of document.querySelectorAll('.help')) {
+  button.addEventListener('click', () => showRules(page.name || lastGame(), false));
 }
 rules.addEventListener('close', go);
 

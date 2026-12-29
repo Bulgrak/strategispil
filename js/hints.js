@@ -2,20 +2,26 @@
 // so, the same way for all games. What they are about, and what they show on the board, is in teacher.js of each game.
 
 import { below } from './chance.js';
+import { OFFER } from './interview.js';
 
 const NEVER = 0x7FFFFFFF;              // in the place of an event: there is none
 
 export class Hints {
   // number: of the table. checks: { before, after }, for hints before a move of the child, and for comments after it.
   // Both are { event: check(what) }. A check returns something false, or the places to show: { first, second }. told:
-  // how often each hint has come since the page was opened, { event: number }.
-  constructor(data, number, checks, told) {
-    this.rules = data.records('teb ', number, 9).map(([when, event, order, needs, unless, limits]) => ({
+  // how often each hint has come since the page was opened, { event: number }. interviews: see interview.js.
+  constructor(data, number, { before, after }, told, interviews = { unseen: [] }) {
+    // One of the rules isn't about anything on the board: an interview may come at any time, if there is one.
+    const isThere = () => interviews.unseen.length > 0 && {};
+    const checks = { before: isThere() ? { ...before, [OFFER]: isThere } : before, after };
+    this.rules = data.records('teb ', number, 9).map(([when, event, order, needs, unless, limits, , , instead]) => ({
       event, needs, unless,
       after: when === 0, check: checks[when === 0 ? 'after' : 'before'][event],
       importance: order >> 16, chance: order & 0xFFFF, inGame: limits >> 16, inAll: limits & 0xFFFF,
+      interview: instead >> 16,        // percent: how often there is an interview instead
     })).filter(({ check }) => check).sort((a, b) => a.importance - b.importance);
-    this.told = told;
+    Object.assign(this, { told, interviews });
+    this.offered = null;               // the interview that nobody has wanted to see yet: { film, isLastTime }
   }
 
   // The most important thing to say, { event, first, second }, or null. after: whether it is about the move that the
@@ -23,9 +29,27 @@ export class Hints {
   find(after, what, told) {
     for (const rule of this.inOrder(this.rules.filter((one) => one.after === after))) {
       const shown = this.may(rule, told) && rule.check(what);
-      if (shown) return { event: rule.event, ...shown };
+      if (shown) return (!after && this.offer(rule, told)) || { event: rule.event, ...shown };
     }
     return null;
+  }
+
+  // An interview instead of what the child could do: { event, film }, or null. There is only one in a game. If nobody
+  // wants to see it, the teacher offers it once more the next time.
+  offer({ interview }, told) {
+    const { offered, interviews } = this;
+    this.offered = null;
+    if (!interviews.unseen.length) return null;
+    if (offered && !offered.isLastTime && interview) this.offered = { ...offered, isLastTime: true };
+    else if (!told[OFFER] && below(100) < interview) this.offered = { film: interviews.draw(), isLastTime: false };
+    return this.offered && { event: OFFER, film: this.offered.film };
+  }
+
+  // Somebody has seen it.
+  hasShown(film, told) {
+    this.has(OFFER, told);
+    this.interviews.crossOff(film);
+    this.offered = null;
   }
 
   // The most important ones first. Among equals, the program begins with any of them, and goes on from there in the

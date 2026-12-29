@@ -21,6 +21,7 @@ const BEHAVIOURS = {
   1205013: 'collectRest', 1205014: 'collectRest', 1205018: 'collectRest', 1205019: 'collectRest',
   1205015: 'countUp',
   1205017: 'lightFirst', 1205020: 'lightFirst', 1205022: 'lightSecond',
+  1205021: 'showInterview',
 };
 
 const SPARKLES = [22139, 22149, 22159, 22169, 22179], SPARKLE = { ms: 200, width: 98, height: 106 };
@@ -33,9 +34,9 @@ const RISE = 7;
 
 export class Board {
   // expert(): whether stones jump instead of flying. playable(): the holes that may be played now. pointTo(button,
-  // ms): lets a button of the toolbar light up.
-  constructor({ data, clock, sound }, scene, { expert, playable, pointTo }) {
-    Object.assign(this, { clock, sound, scene, expert, playable, pointTo });
+  // ms): lets a button of the toolbar light up. interview(film): shows it.
+  constructor({ data, clock, sound }, scene, { expert, playable, pointTo, interview }) {
+    Object.assign(this, { clock, sound, scene, expert, playable, pointTo, interview });
     this.counter = new Counter({ data, clock }, (place) => this.count(place));
     this.stones = Array.from({ length: 14 }, () => []);    // of each place, also those on their way to it
     this.top = this.bottom = 0;                            // the layers in front and behind of all others (see toFront)
@@ -254,6 +255,8 @@ export class Board {
   pointToPlay() { this.pointTo('play', LIGHT); this.light([], LIGHT); }
 
   pointToRules() { this.pointTo('rules', LIGHT); this.light([], LIGHT); }
+
+  showInterview({ film }) { this.complete(); this.interview(film); }
 
   // --- stones and lights
 

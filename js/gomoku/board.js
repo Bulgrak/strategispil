@@ -11,6 +11,7 @@ import { KINDS, flash, glow, shine } from './stones.js';
 const BEHAVIOURS = {
   1105004: 'move', 1105005: 'clear',
   1105009: 'pointToPlay', 1105010: 'pointToRules',
+  1105019: 'showInterview',
   1105021: 'lightSecond', 1105022: 'lightSecond',
 };
 // The others light up what an event is about: five in a row, the places that a hint means, and so on.
@@ -22,10 +23,10 @@ const PUT = 29010;                     // the sound of a stone that a player put
 
 export class Board extends Performer {
   // expert(): whether stones appear and go at once. hand(): where the opponent's hand is, if his stones come from
-  // there. pointTo(button, ms): lets a button of the toolbar light up.
-  constructor({ data, clock, sound }, scene, { expert, hand, pointTo }) {
+  // there. pointTo(button, ms): lets a button of the toolbar light up. interview(film): shows it.
+  constructor({ data, clock, sound }, scene, { expert, hand, pointTo, interview }) {
     super(clock, BEHAVIOURS, LASTING);
-    Object.assign(this, { data, sound, scene, expert, hand, pointTo, kind: KINDS[scene.stones] });
+    Object.assign(this, { data, sound, scene, expert, hand, pointTo, interview, kind: KINDS[scene.stones] });
     const number = SIZES.indexOf(scene.size);
     this.looks = this.kind.looks.map(({ still, lit }) => ({ still: still + number, lit: lit + number }));
     // By their places: { player, look, spot, step, since, isComing, quick }. step: what it is doing, since when. quick:
@@ -94,6 +95,8 @@ export class Board extends Performer {
   pointToPlay() { this.pointTo('play', LIGHT); }
 
   pointToRules() { this.pointTo('rules', LIGHT); }
+
+  showInterview({ film }) { this.interview(film); }
 
   // --- stones
 

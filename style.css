@@ -96,7 +96,7 @@ p { margin: .75rem 0; }
 }
 .button:hover { background: linear-gradient(#b64632, #7d1d11); }
 .button:active { background: linear-gradient(#6d170d, #8f2c1d); }
-.button:focus-visible, .button:has(:focus-visible), .links button:focus-visible {
+.button:focus-visible, .button:has(:focus-visible), .links button:focus-visible, #which button:focus-visible {
   outline: 3px solid #1b5fa8;
   outline-offset: 3px;
 }
@@ -126,8 +126,9 @@ progress { width: 100%; height: 1rem; accent-color: var(--red); }
 
 #start .slab > div > div > p:first-child { margin-top: 0; }
 
-#problem { margin: .75rem 0 0; font-weight: 600; color: #7a0e00; }
-#problem:empty { display: none; }
+#problem, #news { margin: .75rem 0 0; font-weight: 600; }
+#problem { color: #7a0e00; }
+#problem:empty, #news:empty { display: none; }
 .small { margin: .75rem 0 0; font-size: .8125rem; text-wrap: balance; }
 #sizes { margin: .75rem 0 0; font-size: .6875rem; }
 
@@ -146,6 +147,24 @@ dialog dt { font-weight: 700; }
 dialog dd { margin: 0; }
 
 dialog form { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
+
+/* Whose rules one reads. */
+#which { display: flex; gap: .5rem; margin-bottom: 1rem; }
+#which button {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid #7d6138;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 30%);
+  color: inherit;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#which button[aria-pressed=true] { border-color: #4a0f08; background: var(--red); color: #fff; }
 
 /* The button stays in sight while the rules above it are scrolled. */
 #rules form {

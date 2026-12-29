@@ -1,7 +1,7 @@
 {
   "name": "Strategispil fra hele Verden",
   "short_name": "Strategispil",
-  "description": "Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder og lyde fra din egen cd.",
+  "description": "Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder, lyd og film fra din egen cd.",
   "lang": "da",
   "start_url": "./",
   "scope": "./",

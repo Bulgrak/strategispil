@@ -50,6 +50,7 @@ const MOELLE = {
   choice: { level: 1, expert: false, leap: false },
   sceneOf, figures: FIGURES, board: 1005, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 16000, light: 15080 }, choices: CHOICES, save: SAVE,
+  films: { video: 16500, rules: 16600 }, interview: { comes: 16000, goes: 16001, names: 7000 },
   others: [['IMG ', 15000, 16999], ['IMA ', 15000, 15999]],
 };
 
@@ -69,10 +70,11 @@ export class Moelle extends GameByHand {
       takeable: () => (this.isGoing && this.match.position.takes ? from() : []),
       next: () => (this.match ? this.match.position.player : CHILD),
       pointTo: (button, ms) => this.toolbar.pointTo(button, ms),
+      interview: (film) => this.showInterview(film),
     });
   }
 
-  makeTeacher(level) { return new Teacher(this.data, level, this.told); }
+  makeTeacher(level) { return new Teacher(this.data, level, this.told, this.interviews); }
 
   // The board as it is now. Before a game, all pieces are in their piles. before: see ../game.js. One can see how they
   // go there then.

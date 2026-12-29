@@ -35,8 +35,18 @@ export class Panel {
   // Whether a click there does something.
   invites(x, y) { return this.buttonAt(x, y) !== null; }
 
-  // Ends what is being said about it.
+  // To a game, films are panels, too (film.js, interview.js), but time passes in them. rest: in how many ms one has to
+  // look at it again, as in game.js. isOver: whether it is to be closed. A panel only waits for a click.
+  tick() {}
+
+  get rest() { return Infinity; }
+
+  get isOver() { return false; }
+
+  // It is being closed: first, nothing is to be heard of it any more, and then comes what is left to do.
   hush() {}
+
+  leave() {}
 
   parts() {
     const buttons = this.buttons.map(({ name, picture, x, y, width }) => ({

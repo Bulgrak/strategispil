@@ -28,12 +28,12 @@ export class GameByHand extends Game {
   }
 
   press(x, y, slack = 0) {
-    const { hand, director, board } = this;
+    const { hand, director, board, panel } = this;
     if (hand.isBusy) this.cancel();                      // a finger can come while the mouse is dragging something
     let kind = 'board';
-    if (this.panel || !hand.waitsAt([x, y])) {
+    if (panel || !hand.waitsAt([x, y])) {
       super.press(x, y, slack);
-      kind = this.panel || this.isAtDoor ? null : this.held.target.kind;
+      kind = panel || this.isAtDoor ? null : this.held.target.kind;            // it may have ended a film
     }
     if (kind !== 'board') hand.forget();
     if (kind !== 'board' && kind !== 'figure') return;

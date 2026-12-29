@@ -204,7 +204,9 @@ const AFTER = {
 };
 
 export class Teacher extends Hints {
-  constructor(data, level, told) { super(data, 23200 + level, { before: BEFORE, after: AFTER }, told); }
+  constructor(data, level, told, interviews) {
+    super(data, 23200 + level, { before: BEFORE, after: AFTER }, told, interviews);
+  }
 
   // Both return null, or the most important thing to say: { event, first, second }. told: how often each hint has come
   // in this game.

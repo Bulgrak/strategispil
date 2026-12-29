@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <title>Mølle, Go-Moku og Kalaha – Strategispil fra hele Verden</title>
   <!-- For the search on claude.ai, where the page can be published as an artifact. -->
-  <meta name="claude:search" content="A web version of the three board games on the Danish CD-ROM Strategispil fra hele Verden (Strategy Games of the World, 1996): Mølle (Nine Men's Morris, Mill), Go-Moku (Gomoku, Five in a Row) and Kalaha (Mancala). The player adds an image of their own CD once, then plays with a finger or the mouse, against the computer or for two, on ten levels. A seagull, a monkey and a hyena give hints. A woman in a village, a Viking on his ship, a samurai, a geisha, a dragon and a boy on the savannah are among the opponents. The page is in Danish and has nothing from the CD in it.">
+  <meta name="claude:search" content="A web version of the three board games on the Danish CD-ROM Strategispil fra hele Verden (Strategy Games of the World, 1996): Mølle (Nine Men's Morris, Mill), Go-Moku (Gomoku, Five in a Row) and Kalaha (Mancala). The player adds an image of their own CD once, then plays with a finger or the mouse, against the computer or for two, on ten levels. A seagull, a monkey and a hyena give hints. A woman in a village, a Viking on his ship, a samurai, a geisha, a dragon and a boy on the savannah are among the opponents. It also shows the CD's films about the history of the games and how to play them. The page is in Danish and has nothing from the CD in it.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder og lyde fra din egen cd.">
+  <meta name="description"
+    content="Mølle, Go-Moku og Kalaha fra 1996 i browseren, med billeder, lyd og film fra din egen cd.">
   <meta name="theme-color" content="#140c06">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Strategispil">
@@ -32,14 +33,14 @@
         <p class="late" data-when="opening">Det tager lang tid. Er der forbindelse til nettet?
           <a href="">Prøv igen</a></p>
         <div data-when="cd" hidden>
-          <p>Spil Mølle, Go-Moku og Kalaha med billeder og lyde fra din egen cd. Vælg en kopi af cd'en (en
-            .iso-fil), eller filen <b>TOUCAN.ELF</b> i cd'ens mappe <b>DATA</b>.
-            <span id="once">Det skal kun gøres én gang, og filen bliver på din enhed.</span></p>
+          <p>Spil Mølle, Go-Moku og Kalaha med billeder, lyd og film fra din egen cd. Vælg en kopi af den (en
+            .iso-fil), eller filen <b>TOUCAN.ELF</b> i mappen <b>DATA</b> (uden film).
+            <span id="once">Det gør du kun én gang, og filen bliver på din enhed.</span></p>
           <p class="tip" id="install" hidden></p>
           <label class="button">Vælg fil<input type="file" id="file"></label>
         </div>
         <div data-when="copying" hidden>
-          <p>Kopierer spillenes data til enheden …</p>
+          <p>Kopierer fra cd'en til enheden …</p>
           <progress id="progress" max="1" value="0" aria-label="Kopierer"></progress>
         </div>
         <div data-when="ready" hidden>
@@ -48,7 +49,9 @@
           <p class="links">
             <button id="fresh" hidden>Begynd et nyt spil</button>
             <button id="choose" hidden>Vælg et andet spil</button>
+            <button class="help">Sådan spiller du</button>
             <button id="fullscreen" hidden>Fuld skærm</button>
+            <button id="more" hidden>Tilføj filmene</button>
             <button id="remove">Fjern cd'ens data</button>
           </p>
         </div>
@@ -56,8 +59,10 @@
           <h2>Tak for denne gang!</h2>
           <p>Du kan lukke spillet nu.</p>
           <button class="button" id="again">Spil igen</button>
+          <p class="links"><button class="help">Sådan spiller du</button></p>
         </div>
         <p id="problem" role="alert"></p>
+        <p id="news" role="status"></p>
         <p class="small" data-when="cd ready" hidden>Et hobbyprojekt uden forbindelse til Edmark, som udgav spillene i
           1996. Version&nbsp;1.1.0</p>
         <p id="sizes" hidden></p>
@@ -68,6 +73,11 @@
   <!-- data-game: what is only shown in one of the games. -->
   <dialog id="rules" class="slab" aria-labelledby="rules-title">
     <h2 id="rules-title">Sådan spiller du</h2>
+    <div id="which" role="group" aria-labelledby="rules-title" hidden>
+      <button value="moelle">Mølle</button>
+      <button value="gomoku">Go-Moku</button>
+      <button value="kalaha">Kalaha</button>
+    </div>
     <div data-game="moelle">
       <p>Det gælder om at få tre af dine brikker på stribe langs en streg. Det er en <b>mølle</b>, og så tager du en
         brik fra modstanderen.</p>
@@ -117,6 +127,9 @@
     <h3>Knapperne</h3>
     <dl>
       <dt>Hånden</dt><dd>Tilbage til menuen. Et spil, du er i gang med, kan gemmes.</dd>
+      <dt>?</dt><dd>En film om, hvordan man spiller. Uden filmene kommer disse regler.</dd>
+      <dt>Globussen</dt><dd>En film om spillets historie. Uden filmene er globussen grå. Et tryk hvor som helst stopper
+        en film.</dd>
       <dt>◄ og ►</dt><dd>Tag et træk tilbage, eller spil det igen.</dd>
       <dt>Løberen</dt><dd>Et nyt spil. Her vælger du også niveau og
         <span data-game="moelle">om spring er tilladt</span><span data-game="gomoku">hvor stort brættet er</span><span
@@ -135,14 +148,28 @@
     <p data-game="kalaha">Hyænen er din lærer. På niveau 9 og 10 er det fuglen. Tryk på læreren, når det er din tur, så
       får du et råd, hvis der er et. Nogle gange gør læreren selv opmærksom på det: Hyænen slår armene ud, hopper eller
       holder sig for øjnene. En ekspert får ingen råd, og det gør to spillere heller ikke.</p>
+    <p>Har du filmene, viser læreren en gang imellem et skilt med en globus i stedet for at give et råd. Tryk på
+      læreren, så kommer der et kort interview om strategi i virkeligheden.</p>
     <p>Spiller du mod computeren, er den anden din modstander. Skal den begynde? Tryk på den før dit første træk.</p>
-    <form method="dialog"><button class="button">Spil videre</button></form>
+    <form method="dialog"><button class="button" id="back">Spil videre</button></form>
+  </dialog>
+
+  <dialog id="add" class="slab" aria-labelledby="add-title">
+    <h2 id="add-title">Tilføj filmene</h2>
+    <p>På cd'en er der film om spillenes historie og om, hvordan man spiller dem. Desuden er der fire korte interviews
+      om strategi i virkeligheden.</p>
+    <p>Vælg den samme kopi af cd'en igen, eller alle filerne i mappen <b>WINRES</b>, som er i cd'ens mappe
+      <b>DATA</b>. Filmene fylder cirka 40&nbsp;MB. Gemte spil bliver ikke slettet.</p>
+    <form method="dialog">
+      <label class="button">Vælg filer<input type="file" id="films" multiple></label>
+      <button class="button">Luk</button>
+    </form>
   </dialog>
 
   <dialog id="sure" class="slab" aria-labelledby="sure-title">
     <h2 id="sure-title">Fjern cd'ens data?</h2>
-    <p>De fylder cirka 50 MB på enheden. Næste gang du vil spille, skal du vælge filen igen. Gemte spil bliver
-      ikke slettet.</p>
+    <p>De fylder cirka <span id="used">50</span>&nbsp;MB på enheden. Næste gang du vil spille, skal du vælge filen igen.
+      Gemte spil bliver ikke slettet.</p>
     <form method="dialog">
       <button class="button" value="keep">Behold</button>
       <button class="button" value="remove">Fjern</button>

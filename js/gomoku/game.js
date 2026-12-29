@@ -32,6 +32,7 @@ const GOMOKU = {
   choice: { level: 1, expert: false, size: 12 },
   sceneOf, figures: FIGURES, board: 1105, boardTables: BOARD_TABLES, events: EVENTS, waits: WAITS,
   toolbar: { slab: 30000, light: 29232 }, choices: CHOICES, save: SAVE,
+  films: { video: 30500, rules: 30600 }, interview: { comes: 30000, goes: 30001, names: 7200 },
   others: [['IMG ', 29000, 30999], ['IMA ', 29000, 29999]],
   animations: [29000, 29001, 29002],
 };
@@ -49,10 +50,11 @@ export class Gomoku extends GameByHand {
       expert: () => this.isExpert,
       hand: () => scene.hands && scene.hands[this.figures.get(scene.opponent).pose],
       pointTo: (button, ms) => this.toolbar.pointTo(button, ms),
+      interview: (film) => this.showInterview(film),
     });
   }
 
-  makeTeacher(level) { return new Teacher(this.data, level, this.told); }
+  makeTeacher(level) { return new Teacher(this.data, level, this.told, this.interviews); }
 
   // The board as it is now. before: see ../game.js. Stones that come back when a move is made again are lit then.
   show(before = null) {
