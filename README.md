@@ -1,72 +1,98 @@
 <img src="icons/icon-192.png" width="96" height="96" alt="">
 
-# Strategispil fra hele Verden
+# Strategispil fra hele Verden (1996) <br>Strategy Games of the World
 
-**Vil du spille? Åbn <https://bulgrak.github.io/strategispil/>.** Siden forklarer resten på dansk. Du skal bruge en kopi
-af din egen cd.
+**To play, open <https://bulgrak.github.io/strategispil/>.** You need your own Danish CD of the game.
 
-Mølle (Nine Men's Morris), Go-Moku (Five in a Row) and Kalaha (Mancala) in a web browser: the three board games of
-Edmark's *Strategispil fra hele Verden* (1996), the Danish edition of *Strategy Games of the World*. They are there for
-phones, tablets and computers, against the computer or for two, with the pictures, figures, sounds, hints and computer
-players of the original.
+This is a web version of Edmark's *Strategispil fra hele Verden* (1996), the Danish edition of *Strategy Games of the
+World*. In English, the game was also sold as *Strategy Challenges Collection 1*.
 
-**You need the CD.** There is nothing of the game in here, no picture and no sound. The page takes them from a copy of
-your own CD, which you choose once. It keeps what it needs on your device, and sends nothing anywhere.
+You can play Mølle (Nine Men's Morris), Go-Moku (Gomoku, Five in a Row) and Kalaha (Mancala) on a phone, a tablet or a
+computer. You play against the computer, or against another person on the same device. The page and the voices are in
+Danish.
+
+![A board of each game with pieces on it: Mølle, Go-Moku and Kalaha](readme/boards.svg)
+
+This is only a drawing. The game itself has the pictures and sounds of 1996, which the page takes from your own CD. They
+belong to Edmark, so they aren't in this repository, and there are no screenshots either.
+
+The program is new, but plays like the one from 1996. It never sends the CD's data or your games anywhere.
 
 ## Getting started
 
 1. Open <https://bulgrak.github.io/strategispil/>. On a phone or tablet, put the page on the home screen before you go
-   on. On iPhone and iPad: Share ("Del", on newer ones behind the three dots), then "Føj til hjemmeskærm". On Android:
-   "Føj til startskærm" in the browser's menu. Open the game from there: then it fills the screen, and works without a
-   connection, too.
-2. Tap "Vælg fil" and choose your copy of the CD: an image (`.iso`, `.bin`, `.img` or `.mdf`, about 115 MB), or only the
-   file `TOUCAN.ELF` (49 MB) from its folder `DATA`. You need it on the device only once, by way of iCloud Drive,
-   OneDrive or a cable, for example.
-3. Tap "Spil", and then the game in the menu.
+   on, and open it from there. Then it fills the screen.
+   * iPhone and iPad, in Safari: tap "Share", then "Add to Home Screen". If you see "Open as Web App", turn it on. Then
+     tap "Add". On newer iPhones, "Share" can be in the menu beside the address, called "More" or "Page Menu". On an
+     iPad, you may have to tap "More" or "View More" after "Share".
+   * Android, in Chrome: tap the three dots, then "Install and create shortcut" and "Install". Older versions and other
+     browsers may call it "Add to home screen".
+2. Tap "Vælg fil" ("Choose file") and pick the file `TOUCAN.ELF` (49 MB) from the folder `DATA` on your CD, or an image
+   of the whole CD (`.iso`, `.bin`, `.img` or `.mdf`). You can bring it to a phone with iCloud Drive, OneDrive or a
+   cable, for example. The page only needs it once. From then on, you can also play without a connection.
+3. Tap "Spil" ("Play") and choose a game. After the greeting, you choose the level, whether you play as a beginner or an
+   expert, and whether there are one or two players.
+
+If a game is still going on when you come back, "Fortsæt spillet" ("Continue the game") leads to it, and "Vælg et andet
+spil" ("Choose another game") to the menu.
 
 ## Playing
 
 * Hold a phone sideways: the game is much larger then.
-* The buttons are the same as in the original. "?" explains them, and the rules, in Danish.
+* "?" explains the rules and the buttons, in Danish.
 * In Mølle, tap a free place to put a piece there. Later, tap the piece that you want to move, and then its new place.
-  Or drag the pieces, as in the original.
-* In Go-Moku, tap a free square. Or put your finger down somewhere else on the board, and lift it when the stone is
-  where you want it.
-* In Kalaha, tap one of your holes. You don't have to wait until all stones lie: the next tap puts them in their place,
-  and counts. With a keyboard, 1 to 6 play the holes from left to right.
-* Where places are too close together for your finger, leave it there for a moment: then you get a magnifying glass. It
-  also comes after a tap between two places. The next tap in it chooses one.
-* Somebody says hello when you open a game, and goodbye when you leave it. A tap on the picture ends that.
-* The seagull, the monkey and the hyena are the teachers: click them when it is your turn, and they give you a hint if
-  they have one. Everybody says again what they have said last when you click them.
-* The hand leads from a game to the menu. In the menu, it ends everything, and the window or the tab closes, if the
-  browser lets the page do that. If not, the page says goodbye, and you close it yourself: on the home screen of an
-  iPhone or iPad, for example, or in a tab where you have typed the address.
-* The page remembers your choices, the level you have reached, and a game that you save, for each of the three games.
-* Not there: the tutorials, the history videos (the globe), and players of their own.
+  You can also drag the pieces.
+* In Go-Moku, tap a free square. You can also put your finger on another free square, slide the stone to the right one,
+  and let go.
+* In Kalaha, tap one of your holes. You don't have to wait until all stones lie still. With a keyboard, 1 to 6 play the
+  holes from left to right.
+* Are the places in Mølle or Go-Moku too close together for your finger? Leave it on the board for a moment, and a
+  magnifying glass appears. Slide to the right place, and let go. The glass can also appear after a quick tap between
+  two places. Then tap the right one in it.
+* Against the computer, you move first. If you want the computer to begin, tap your opponent before your first move.
+* The other figure is your teacher. If you play against the computer as a beginner, tap it when it is your turn, and it
+  gives you a hint, if it has one. The teacher is the seagull in Mølle, the monkey in Go-Moku and the hyena in Kalaha.
+  On levels 9 and 10, it is the wooden figures in Mølle, the turtle in Go-Moku and the bird in Kalaha.
+* Tap a figure, and it says again what it said last, or something new. Tap the picture to skip a greeting or a goodbye.
+* The hand leads from a game to the menu. In the middle of a game, it asks first whether to keep it. In the menu, the
+  hand ends everything. If the window stays open then, close it yourself.
+* Not there: the tutorials, the history videos behind the globe, and the list of players. All who play in the same
+  browser go on from the same level.
+
+## What the page keeps
+
+* After every move, it keeps your game: one each of Mølle, Go-Moku and Kalaha. So you can close the page at any time,
+  and go on later. A new game takes the place of the old one of its kind. Your choices and your level are kept, too.
+* All that is only in this one browser on this one device, and so is the data of the CD. If the browser can't keep it,
+  the page says so.
+* It is gone if you delete what the browser has kept for the page. Private windows forget it when you close them.
+* Safari may delete it when you haven't played for a week, but not if you play from the home screen. Other browsers may
+  do so when space runs short.
+* "Fjern cd'ens data" ("Remove the CD's data") on the start page frees about 50 MB. Your games stay.
 
 ## What it needs
 
-* The Danish CD from 1996. The page doesn't know other editions, such as the English one.
-* A browser from spring 2022 or newer. On iPhone and iPad, that means iOS 15.4.
+* The Danish CD from 1996. Other editions, such as the English ones, haven't been tested.
+* A browser from spring 2022 or newer. On an iPhone or iPad, that means iOS or iPadOS 15.4.
 * It is tested in Chrome and Edge on a computer, also at the sizes of phones and tablets, and an earlier version was
   tried on an iPhone. It hasn't been tested on a tablet, on an Android phone or in Firefox yet.
 
 ## Versions
 
-The start page shows the number of the version, and [CHANGELOG.md](CHANGELOG.md) tells what has changed. A new version
-comes by itself when the page is opened with a connection. If you still see the old number then, close the page and open
-it again. Saved games stay.
+The start page shows the version number, and [CHANGELOG.md](CHANGELOG.md) tells what has changed. A new version comes by
+itself when you open the page with a connection. If you still see the old number then, close the page and open it again.
+Your games stay.
 
-Until 2026-12-27, the page was at `bulgrak.github.io/kalaha`. In a browser, that address leads to the new one, and your
-saved games and the data of the CD are there already. If you have put the old page on your home screen, you can go on
-playing there, but it gets no new versions. For those, open the new address in the browser and put that page on the home
-screen. On iPhone and iPad, you have to choose the CD there once more, and saved games stay in the old one.
+Until 2026-12-27, the page was at `bulgrak.github.io/kalaha`. In the same browser, that address leads to the new one,
+and your games and the data of the CD are there already. If you have put the old page on your home screen, you can go on
+playing there, but it gets no new versions. For those, open the new address, and put that page on the home screen. On
+iPhone and iPad, you have to choose the CD there once more, and your games stay in the old one.
 
 ## For developers
 
-Plain JavaScript modules, with no packages and nothing to build. Any web server can show this folder, for example
-`python -m http.server`. On `localhost`, `sw.js` is off, so it doesn't keep old files while you change something.
+The page is made of plain JavaScript modules, with no packages and nothing to build. Run `python -m http.server` in this
+folder, and open <http://localhost:8000/>. On `localhost`, the page does without `sw.js`, so you don't see old files.
+`?offline` after the address turns it on. Then it stays on, until you delete what the browser has kept for that address.
 
 | File | What it is |
 | --- | --- |
@@ -79,11 +105,16 @@ Plain JavaScript modules, with no packages and nothing to build. Any web server 
 | `js/store.js`, `js/memory.js` | Keep the data of the CD and saved games on the device |
 | `sw.js` | Keeps the files of the page on the device, for playing without a connection |
 
-This is what is on the web, and nothing else: the tests, and the notes on how the original works, are kept elsewhere.
-Since version 1.0.0, commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). A
-`fix` raises the last part of the version number, a `feat` the middle one.
+When a file of the page changes, `VERSION` in `sw.js` has to change, too. Otherwise, devices that have the page already
+go on with the old files. A new file belongs in the list there.
+
+The tests, the script that updates `sw.js`, and the notes on how the original works are kept elsewhere. Since version
+1.0.0, commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). The changelog
+tells how versions are numbered.
 
 ## Copyright
 
 The game is © 1995–96 Edmark Corporation. This is a hobby project without any connection to Edmark. Share the page, not
 copies of the game.
+
+The code, the icons and the drawing of the boards have no licence, so they may not be used elsewhere.
