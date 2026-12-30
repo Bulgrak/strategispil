@@ -100,22 +100,12 @@ iPhone and iPad, you have to choose the CD there once more, and your games stay 
 
 ## For developers
 
-The page is made of plain JavaScript modules, with no packages and nothing to build. Run `python -m http.server` in this
-folder, and open <http://localhost:8000/>. On `localhost`, the page does without `sw.js`, so you don't see old files.
-`?offline` after the address turns it on. Then it stays on, until you delete what the browser has kept for that address.
+The page is made of plain JavaScript modules, with no packages and nothing to build. [ARCHITECTURE.md](ARCHITECTURE.md)
+shows with diagrams how they work together, and tells what each of them does and where to change what.
 
-| File | What it is |
-| --- | --- |
-| `index.html`, `style.css`, `js/main.js` | The start page, the rules, and what leads to a game |
-| `js/cd.js`, `js/gamedata.js`, `js/wav.js` | Read an image of the CD, the game's data file and its sounds |
-| `js/films.js`, `js/avi.js`, `js/rle.js`, `js/cinepak.js`, `js/msadpcm.js` | Read the films, which no browser plays |
-| `js/film.js`, `js/interview.js` | Show a film, and the teacher's interviews |
-| `js/stage.js`, `js/screen.js`, `js/sound.js` | The picture and the sound |
-| `js/director.js`, `js/figure.js` | Who says and does what when |
-| `js/game.js` | What the three games have in common |
-| `js/moelle/`, `js/gomoku/`, `js/kalaha/` | Each game: its rules, board, teacher and computer player |
-| `js/store.js`, `js/memory.js` | Keep the data and the films of the CD, and saved games, on the device |
-| `sw.js` | Keeps the files of the page on the device, for playing without a connection |
+To try out a change, run `python -m http.server` in this folder, and open <http://localhost:8000/>. On `localhost`, the
+page does without `sw.js`, so you don't see old files. `?offline` after the address turns it on. Then it stays on, until
+you delete what the browser has kept for that address.
 
 When a file of the page changes, `VERSION` in `sw.js` has to change, too. Otherwise, devices that have the page already
 go on with the old files. A new file belongs in the list there.
@@ -129,4 +119,4 @@ tells how versions are numbered.
 The game is © 1995–96 Edmark Corporation. This is a hobby project without any connection to Edmark. Share the page, not
 copies of the game.
 
-The code, the icons and the drawing of the boards have no licence, so they may not be used elsewhere.
+The code, the icons and the drawings have no licence, so they may not be used elsewhere.

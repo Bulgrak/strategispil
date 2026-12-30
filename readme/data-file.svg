@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 490">
+  <defs>
+    <linearGradient id="evening" x1="0" x2=".4" y1="0" y2="1"><stop offset="0" stop-color="#33265f"/><stop offset="1" stop-color="#1b1338"/></linearGradient>
+  </defs>
+  <rect width="1200" height="490" rx="28" fill="url(#evening)"/>
+  
+  <text x="48" y="48" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#f7f1ff" font-weight="600">TOUCAN.ELF, in 47 pieces, and which of them a game needs</text>
+  <rect x="128" y="78" width="18.8" height="44" rx="4" fill="#ffd454"/><rect x="149.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="171.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="193.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="215.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="237" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="258.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="280.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="302.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="324.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="346" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="367.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="389.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="411.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="433.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="455" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="476.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="498.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="520.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="542.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="564" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="585.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="607.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="629.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="651.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="673" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="694.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="716.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="738.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="760.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="782" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="803.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="825.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="847.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="869.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="891" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="912.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="934.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="956.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="978.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1000" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1021.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1043.6" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1065.4" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1087.2" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1109" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/><rect x="1130.8" y="78" width="18.8" height="44" rx="4" fill="#6a57a6"/>
+  <text x="114" y="161" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Mølle</text>
+  <rect x="128" y="146" width="280.4" height="18" rx="5" fill="#f0a352"/>
+  <rect x="825.6" y="146" width="18.8" height="18" rx="5" fill="#f0a352"/>
+  <rect x="1087.2" y="146" width="62.4" height="18" rx="5" fill="#f0a352"/>
+  <text x="114" y="191" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Go-Moku</text>
+  <rect x="128" y="176" width="18.8" height="18" rx="5" fill="#4bbdb2"/>
+  <rect x="389.6" y="176" width="454.8" height="18" rx="5" fill="#4bbdb2"/>
+  <rect x="1087.2" y="176" width="62.4" height="18" rx="5" fill="#4bbdb2"/>
+  <text x="114" y="221" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Kalaha</text>
+  <rect x="128" y="206" width="18.8" height="18" rx="5" fill="#e0607e"/>
+  <rect x="389.6" y="206" width="18.8" height="18" rx="5" fill="#e0607e"/>
+  <rect x="825.6" y="206" width="324" height="18" rx="5" fill="#e0607e"/>
+  <rect x="48" y="279" width="15" height="22" rx="4" fill="#ffd454"/>
+  
+  <text x="74" y="297" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#f7f1ff" font-weight="600">The directory at its beginning</text>
+  <rect x="48" y="324" width="108" height="46" rx="0" fill="#2b2050" stroke="#ffd454" stroke-width="2"/>
+  <text x="102" y="352" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#f7f1ff" text-anchor="middle">type</text>
+  <text x="102" y="394" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6" text-anchor="middle">IMG</text>
+  <rect x="156" y="324" width="108" height="46" rx="0" fill="#2b2050" stroke="#ffd454" stroke-width="2"/>
+  <text x="210" y="352" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#f7f1ff" text-anchor="middle">number</text>
+  <text x="210" y="394" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6" text-anchor="middle">22000</text>
+  <rect x="264" y="324" width="108" height="46" rx="0" fill="#2b2050" stroke="#ffd454" stroke-width="2"/>
+  <text x="318" y="352" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#f7f1ff" text-anchor="middle">mark</text>
+  <text x="318" y="394" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6" text-anchor="middle">in a group?</text>
+  <rect x="372" y="324" width="108" height="46" rx="0" fill="#2b2050" stroke="#ffd454" stroke-width="2"/>
+  <text x="426" y="352" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#f7f1ff" text-anchor="middle">length</text>
+  <text x="426" y="394" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6" text-anchor="middle">in bytes</text>
+  <rect x="480" y="324" width="108" height="46" rx="0" fill="#2b2050" stroke="#ffd454" stroke-width="2"/>
+  <text x="534" y="352" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="17" fill="#f7f1ff" text-anchor="middle">position</text>
+  <text x="534" y="394" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6" text-anchor="middle">in the file</text>
+  
+  <text x="48" y="432" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6">It has 5946 entries of 20 bytes. This one is the first background</text>
+  
+  <text x="48" y="453" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#c3b5e6">of Kalaha.</text>
+  
+  <text x="812" y="297" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#f7f1ff" font-weight="600">What takes up the room</text>
+  <text x="796" y="335" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Pictures</text>
+  <rect x="812" y="316" width="140.4" height="26" rx="5" fill="#8f7bd0"/>
+  <text x="960.4" y="327" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#f7f1ff" font-weight="600">23.4 MB</text>
+  <text x="960.4" y="344" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#c3b5e6">IMG: 3269 entries</text>
+  <text x="796" y="377" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Sounds</text>
+  <rect x="812" y="358" width="136.2" height="26" rx="5" fill="#8f7bd0"/>
+  <text x="956.2" y="369" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#f7f1ff" font-weight="600">22.7 MB</text>
+  <text x="956.2" y="386" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#c3b5e6">IMA: 659 entries</text>
+  <text x="796" y="419" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Animations</text>
+  <rect x="812" y="400" width="10.8" height="26" rx="5" fill="#8f7bd0"/>
+  <text x="830.8" y="411" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#f7f1ff" font-weight="600">1.8 MB</text>
+  <text x="830.8" y="428" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#c3b5e6">ANIM: 1093 entries</text>
+  <text x="796" y="461" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" fill="#f7f1ff" text-anchor="end">Tables, colours</text>
+  <rect x="812" y="442" width="3" height="26" rx="5" fill="#8f7bd0"/>
+  <text x="823" y="453" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#f7f1ff" font-weight="600">0.5 MB</text>
+  <text x="823" y="470" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#c3b5e6">TER, TCR, TLP ...: 224 entries</text>
+</svg>

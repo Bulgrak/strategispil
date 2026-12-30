@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 564">
+  <defs>
+    <linearGradient id="plank" x1="0" x2="1" y1=".9" y2=".1"><stop offset="0" stop-color="#9c3412"/><stop offset=".55" stop-color="#c9531f"/><stop offset="1" stop-color="#ee8a48"/></linearGradient>
+    <linearGradient id="hole" x1="0" x2="1" y2=".12"><stop offset="0" stop-color="#d06a34"/><stop offset=".3" stop-color="#7f2d11"/><stop offset=".72" stop-color="#240602"/><stop offset="1" stop-color="#120201"/></linearGradient>
+    <radialGradient id="blue" cx=".64" cy=".28" r=".78"><stop offset="0" stop-color="#ffffff"/><stop offset=".2" stop-color="#c3d0ff"/><stop offset=".5" stop-color="#5a72d0"/><stop offset=".85" stop-color="#1a2352"/><stop offset="1" stop-color="#0c1130"/></radialGradient>
+    <radialGradient id="steel" cx=".64" cy=".28" r=".78"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#e6ebec"/><stop offset=".5" stop-color="#8a959b"/><stop offset=".85" stop-color="#2c343a"/><stop offset="1" stop-color="#151a1e"/></radialGradient>
+    <linearGradient id="evening" x1="0" x2=".4" y1="0" y2="1"><stop offset="0" stop-color="#33265f"/><stop offset="1" stop-color="#1b1338"/></linearGradient>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b3f8f"/><stop offset=".55" stop-color="#d9688a"/><stop offset="1" stop-color="#ffb978"/></linearGradient>
+    <linearGradient id="earth" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b9764a"/><stop offset="1" stop-color="#6d3d2b"/></linearGradient>
+    <linearGradient id="stone" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#d9cfc0"/><stop offset="1" stop-color="#a0927f"/></linearGradient>
+  </defs>
+  <rect width="1200" height="564" rx="28" fill="url(#evening)"/>
+  <defs><clipPath id="frame"><rect width="640" height="480"/></clipPath>
+    <g id="background">
+      <rect x="0" y="0" width="640" height="300" rx="0" fill="url(#sky)"/>
+      <ellipse cx="470" cy="190" rx="46" ry="46" fill="#fff0c2"/>
+      <path d="M0 250Q90 170 190 240T380 215T640 235V320H0Z" fill="#5c3a63"/>
+      <rect x="0" y="290" width="640" height="190" rx="0" fill="url(#earth)"/>
+      <rect x="66" y="332" width="508" height="134" rx="58" fill="url(#plank)" stroke="#f1c58a" stroke-width="4"/>
+      
+    <ellipse cx="178.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="180" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="180" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="234.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="236" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="236" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="290.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="292" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="292" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="346.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="348" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="348" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="402.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="404" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="404" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="458.5" cy="374.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="460" cy="372" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="460" cy="372" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="178.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="180" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="180" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="234.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="236" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="236" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="290.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="292" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="292" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="346.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="348" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="348" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="402.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="404" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="404" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+    <ellipse cx="458.5" cy="428.5" rx="25.5" ry="23" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="460" cy="426" rx="24.5" ry="22" fill="#7a260d"/>
+    <ellipse cx="460" cy="426" rx="22" ry="20" fill="url(#hole)"/>
+      
+    <ellipse cx="110.5" cy="401.5" rx="27.5" ry="53" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="112" cy="399" rx="26.5" ry="52" fill="#7a260d"/>
+    <ellipse cx="112" cy="399" rx="24" ry="50" fill="url(#hole)"/>
+    <ellipse cx="526.5" cy="401.5" rx="27.5" ry="53" fill="#f2a068" fill-opacity=".85"/>
+    <ellipse cx="528" cy="399" rx="26.5" ry="52" fill="#7a260d"/>
+    <ellipse cx="528" cy="399" rx="24" ry="50" fill="url(#hole)"/>
+    </g>
+    <g id="pieces">
+    <ellipse cx="177.3" cy="368.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="180" cy="365" r="9" fill="url(#steel)"/>
+    <ellipse cx="233.3" cy="368.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="236" cy="365" r="9" fill="url(#blue)"/>
+    <ellipse cx="225.3" cy="381.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="228" cy="378" r="9" fill="url(#steel)"/>
+    <ellipse cx="242.3" cy="380.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="245" cy="377" r="9" fill="url(#blue)"/>
+    <ellipse cx="345.3" cy="368.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="348" cy="365" r="9" fill="url(#blue)"/>
+    <ellipse cx="337.3" cy="381.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="340" cy="378" r="9" fill="url(#steel)"/>
+    <ellipse cx="401.3" cy="368.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="404" cy="365" r="9" fill="url(#steel)"/>
+    <ellipse cx="457.3" cy="368.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="460" cy="365" r="9" fill="url(#blue)"/>
+    <ellipse cx="449.3" cy="381.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="452" cy="378" r="9" fill="url(#steel)"/>
+    <ellipse cx="466.3" cy="380.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="469" cy="377" r="9" fill="url(#blue)"/>
+    <ellipse cx="177.3" cy="422.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="180" cy="419" r="9" fill="url(#steel)"/>
+    <ellipse cx="169.3" cy="435.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="172" cy="432" r="9" fill="url(#blue)"/>
+    <ellipse cx="289.3" cy="422.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="292" cy="419" r="9" fill="url(#steel)"/>
+    <ellipse cx="281.3" cy="435.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="284" cy="432" r="9" fill="url(#blue)"/>
+    <ellipse cx="298.3" cy="434.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="301" cy="431" r="9" fill="url(#steel)"/>
+    <ellipse cx="345.3" cy="422.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="348" cy="419" r="9" fill="url(#blue)"/>
+    <ellipse cx="401.3" cy="422.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="404" cy="419" r="9" fill="url(#steel)"/>
+    <ellipse cx="393.3" cy="435.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="396" cy="432" r="9" fill="url(#blue)"/>
+    <ellipse cx="525.3" cy="378.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="528" cy="375" r="9" fill="url(#steel)"/>
+    <ellipse cx="519.3" cy="402.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="522" cy="399" r="9" fill="url(#blue)"/>
+    <ellipse cx="532.3" cy="416.78" rx="9.45" ry="7.74" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="535" cy="413" r="9" fill="url(#steel)"/>
+    </g>
+    <g id="figures">
+      <path d="M96 326Q92 236 170 232T246 326Z" fill="#e08a3c"/>
+      <path d="M118 150L126 98L164 128ZM226 150L218 98L180 128Z" fill="#c86f26"/>
+      <ellipse cx="172" cy="172" rx="62" ry="54" fill="#f0a352"/>
+      <ellipse cx="172" cy="194" rx="30" ry="20" fill="#ffe3bd"/>
+      <ellipse cx="150" cy="162" rx="9" ry="11" fill="#fff"/><ellipse cx="152" cy="164" rx="4.5" ry="6" fill="#2a1530"/><ellipse cx="194" cy="162" rx="9" ry="11" fill="#fff"/><ellipse cx="196" cy="164" rx="4.5" ry="6" fill="#2a1530"/>
+      <ellipse cx="172" cy="186" rx="7" ry="5" fill="#5a2a1c"/>
+      <path d="M160 200Q172 210 184 200" fill="none" stroke="#5a2a1c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M386 326Q372 214 452 196Q530 210 520 326Z" fill="#3aa39a"/>
+      <path d="M404 320Q396 250 446 240Q430 290 440 326Z" fill="#23766f"/>
+      <ellipse cx="446" cy="166" rx="44" ry="42" fill="#4bbdb2"/>
+      <path d="M412 168L368 182L414 190Z" fill="#ffd454"/>
+      <ellipse cx="432" cy="156" rx="10" ry="12" fill="#fff"/><ellipse cx="429" cy="158" rx="5" ry="7" fill="#2a1530"/>
+      <path d="M446 126Q452 92 480 96Q462 108 468 134Z" fill="#e0607e"/>
+    </g>
+    <g id="front">
+      <path d="M236 366Q300 250 400 360" fill="none" stroke="#ffd454" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/>
+      <ellipse cx="404" cy="372" rx="27" ry="25" fill="none" stroke="#ffd454" stroke-width="6"/>
+      
+    <ellipse cx="259" cy="334.2" rx="10.5" ry="8.6" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="262" cy="330" r="10" fill="url(#steel)"/>
+    <ellipse cx="303" cy="308.2" rx="10.5" ry="8.6" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="306" cy="304" r="10" fill="url(#blue)"/>
+    <ellipse cx="349" cy="318.2" rx="10.5" ry="8.6" fill="#0b0100" fill-opacity=".55"/>
+    <circle cx="352" cy="314" r="10" fill="url(#steel)"/>
+    </g>
+    <g id="toolbar">
+      <rect x="574" y="-8" width="74" height="232" rx="10" fill="url(#stone)" stroke="#6e6252" stroke-width="3"/>
+      <rect x="588" y="8" width="38" height="36" rx="8" fill="#efe6d6" stroke="#8b7c67" stroke-width="2"/><rect x="588" y="51" width="38" height="36" rx="8" fill="#efe6d6" stroke="#8b7c67" stroke-width="2"/><rect x="588" y="94" width="38" height="36" rx="8" fill="#efe6d6" stroke="#8b7c67" stroke-width="2"/><rect x="588" y="137" width="38" height="36" rx="8" fill="#efe6d6" stroke="#8b7c67" stroke-width="2"/><rect x="588" y="180" width="38" height="36" rx="8" fill="#efe6d6" stroke="#8b7c67" stroke-width="2"/>
+      <path d="M600 18L614 34M614 18L600 34" fill="none" stroke="#b43b4f" stroke-width="5" stroke-linecap="round"/>
+      <path d="M602 63Q607 56 612 63T607 73M607 80V80.5" fill="none" stroke="#3d5a99" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="607" cy="112" rx="10" ry="10" fill="none" stroke="#2f8a7d" stroke-width="4"/>
+      <path d="M613 145L599 155L613 165Z" fill="#6d4a9c"/>
+      <path d="M601 188L616 198L601 208Z" fill="#3f8f3f"/>
+    </g>
+    <g id="panel">
+      <rect x="150" y="96" width="350" height="250" rx="16" fill="url(#stone)" stroke="#6e6252" stroke-width="4"/>
+      <rect x="196" y="138" width="258" height="14" rx="7" fill="#7f725f"/><rect x="196" y="170" width="258" height="14" rx="7" fill="#7f725f"/>
+      <rect x="196" y="262" width="102" height="48" rx="10" fill="#efe6d6" stroke="#8b7c67" stroke-width="3"/><rect x="352" y="262" width="102" height="48" rx="10" fill="#efe6d6" stroke="#8b7c67" stroke-width="3"/>
+      <path d="M232 286L244 298L264 274" fill="none" stroke="#3f8f3f" stroke-width="7" stroke-linecap="round"/>
+      <path d="M390 274L416 298M416 274L390 298" fill="none" stroke="#b43b4f" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <text x="48" y="48" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#f7f1ff" font-weight="600">From back to front ...</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 48 124)">
+    <g clip-path="url(#frame)"><use href="#background"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/>
+  </g>
+  <text x="48" y="340" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">The background</text>
+  <text x="48" y="361" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">background</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 184 160)">
+    <g clip-path="url(#frame)"><rect x="0" y="0" width="640" height="480" rx="0" fill="#fff" opacity="0.1"/><use href="#pieces"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/>
+  </g>
+  <text x="184" y="376" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">What lies there</text>
+  <text x="184" y="397" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">board.back()</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 320 196)">
+    <g clip-path="url(#frame)"><rect x="0" y="0" width="640" height="480" rx="0" fill="#fff" opacity="0.1"/><use href="#figures"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/>
+  </g>
+  <text x="320" y="412" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">The figures</text>
+  <text x="320" y="433" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">figures</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 456 232)">
+    <g clip-path="url(#frame)"><rect x="0" y="0" width="640" height="480" rx="0" fill="#fff" opacity="0.1"/><use href="#front"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/>
+  </g>
+  <text x="456" y="448" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">What moves</text>
+  <text x="456" y="469" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">board.front()</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 592 268)">
+    <g clip-path="url(#frame)"><rect x="0" y="0" width="640" height="480" rx="0" fill="#fff" opacity="0.1"/><use href="#toolbar"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/>
+  </g>
+  <text x="592" y="484" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">The toolbar</text>
+  <text x="592" y="505" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">toolbar</text>
+  <g transform="matrix(0.264 -0.088 0.000 0.396 728 304)">
+    <g clip-path="url(#frame)"><rect x="0" y="0" width="640" height="480" rx="0" fill="#fff" opacity="0.1"/><use href="#panel"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4" stroke-dasharray="14 12"/>
+  </g>
+  <text x="728" y="520" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" fill="#f7f1ff" font-weight="600">A panel or a film</text>
+  <text x="728" y="541" font-family="ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace" font-size="14" fill="#c3b5e6">panel</text>
+  
+  <text x="918" y="48" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" fill="#f7f1ff" font-weight="600">... and what one sees</text>
+  <g transform="translate(918 64) scale(.37)"><g clip-path="url(#frame)"><use href="#background"/><use href="#pieces"/><use href="#figures"/><use href="#front"/><use href="#toolbar"/></g>
+    <rect x="0" y="0" width="640" height="480" rx="0" fill="none" stroke="#9d8ad0" stroke-width="4"/></g>
+</svg>
