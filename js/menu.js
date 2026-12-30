@@ -74,6 +74,6 @@ export class Menu {
   hover() {}
   tick() {}
   playByKey() {}
-  closePanel() {}
+  closeByKey() {}
   close() {}
 }

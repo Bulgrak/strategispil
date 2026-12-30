@@ -2,9 +2,10 @@
 // the CD, or the files themselves. An image is read where it is, piece by piece, so a phone needn't hold all of it in
 // memory.
 
-import { FILMS } from './films.js';
+import { FILMS, readFilm } from './films.js';
 
 const SECTOR = 2048;
+const LARGEST = 32 * SECTOR;           // bytes. No folder of the CD has more than two sectors
 
 // How an image stores a sector: its length, and where its data starts. The first is an .iso, the others
 // are raw copies (.bin, .img, .mdf) with a header and error correction around the data. The setup program
@@ -24,35 +25,41 @@ export async function findGameData(file) {
   const place = folder && find(folder, 'TOUCAN.ELF');
   if (!place) throw new NotTheGame('cd');
   if (!image.has(place)) throw new NotTheGame('incomplete');
-  return { ...image.fileAt(place), films: await filmsOn(image) };
+  // If only their folder is damaged, one can play all the same.
+  const films = await filmsOn(image).catch((error) => { console.error(error); return []; });
+  return { ...image.fileAt(place), films };
 }
 
 // For somebody who has the game already. files: an image of the CD, or the films themselves. Others may be among them,
 // as in their folder on the CD. Promises the films, as above. There is at least one.
 export async function findFilms(files) {
-  const named = files.map((file) => ({ file, number: Number(/^(\d+)\b.*\.avi$/i.exec(file.name)?.[1]) }))
+  const named = files.map((file) => ({ number: Number(/^(\d+)\b.*\.avi$/i.exec(file.name)?.[1]), ...whole(file) }))
     .filter(({ number }) => FILMS.includes(number));
-  for (const { file } of named) if (!await isFilm(file)) throw new NotTheGame('incomplete');
-  const films = named.length ? named.map(({ file, number }) => ({ number, ...whole(file) }))
-    : await filmsOn(await openImage(files[0]));
+  for (const film of named) if (!await canBeShown(film)) throw new NotTheGame('incomplete');
+  const films = named.length ? named : await filmsOn(await openImage(largestOf(files)));
   if (!films.length) throw new NotTheGame('cd');
   return films;
 }
 
-// An image that has been cut off may still have some of them.
+// An image is larger than whatever somebody has chosen with it, such as the .cue file that belongs to a .bin.
+export const largestOf = (files) => files.reduce((one, other) => (other.size > one.size ? other : one));
+
+// An image that has been cut off may still have some of them, and so may one of a scratched CD.
 async function filmsOn(image) {
-  const folder = await image.folder('DATA', 'WINRES');
-  if (!folder) return [];
-  return FILMS.map((number) => ({ number, place: find(folder, number + '.AVI') }))
-    .filter(({ place }) => place && image.has(place))
-    .map(({ number, place }) => ({ number, ...image.fileAt(place) }));
+  const folder = await image.folder('DATA', 'WINRES'), films = [];
+  for (const number of folder ? FILMS : []) {
+    const place = find(folder, number + '.AVI'), film = place && image.has(place) && { number, ...image.fileAt(place) };
+    if (film && await canBeShown(film)) films.push(film);
+  }
+  return films;
 }
 
-// Whether all of a film is there.
-async function isFilm(file) {
-  const head = await part(file, 0, 12);
-  if (text(head.subarray(0, 4)) !== 'RIFF' || text(head.subarray(8)) !== 'AVI ') return false;
-  return new DataView(head.buffer).getUint32(4, true) + 8 <= file.size;
+// A film that is damaged is better noticed now, when the player has the CD at hand, than when somebody wants to see it.
+async function canBeShown({ number, size, read }) {
+  try { readFilm(number, await read(0, size)); return true; } catch (error) {
+    console.error(`The film ${number}:`, error);
+    return false;
+  }
 }
 
 // A file that the player has chosen itself.
@@ -70,14 +77,16 @@ async function openImage(file) {
 class Image {
   constructor(file, length, start) { this.file = file; this.length = length; this.start = start; }
 
-  // Promises the list of what is in a folder, or null if there is no such folder.
+  // Promises the list of what is in a folder, or null if there is no such folder. In a damaged image, a folder may seem
+  // to have gigabytes. What is in it comes first all the same.
   async folder(...path) {
+    const list = ({ sector, size }) => this.read(sector, 0, Math.min(size, LARGEST));
     let place = folderEntry(this.volume, 156);                 // the root folder
     for (const name of path) {
-      place = find(await this.read(place.sector, 0, place.size), name);
+      place = find(await list(place), name);
       if (!place) return null;
     }
-    return this.read(place.sector, 0, place.size);
+    return list(place);
   }
 
   // Whether all of a file is in the image.

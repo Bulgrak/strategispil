@@ -13,9 +13,11 @@ export class Cinepak {
     this.books = [];                   // for each strip: { whole, quarters }
   }
 
-  // Changes the pixels to the next picture. It comes in strips, which lie one below the other.
+  // Changes the pixels to the next picture. It comes in strips, which lie one below the other. A damaged one may say
+  // that it has more of them than there is room for, and each takes memory for its books.
   unpack(packed) {
-    const reader = new Reader(packed), ownBooks = (packed[0] & 1) !== 0, count = reader.short(8);
+    const reader = new Reader(packed), ownBooks = (packed[0] & 1) !== 0;
+    const count = Math.min(reader.short(8), Math.ceil(this.height / 4));
     for (let i = 0, at = 10, bottom = 0; i < count && at + 12 <= packed.length; i++) {
       const end = Math.min(packed.length, at + reader.length(at + 1)), left = reader.short(at + 6);
       let top = reader.short(at + 4), below = reader.short(at + 8);

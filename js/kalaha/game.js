@@ -250,9 +250,9 @@ export class Kalaha extends Game {
   // Whatever goes on, a click on the board or on a figure ends it: everybody is quiet, and all stones are in their
   // place. Then it counts as usual. But one beside everything does nothing else, if there was something to end.
   click(target) {
-    const { board, director, clock, played, phrase } = this, { kind, name } = target;
+    const { board, director, time, played, phrase } = this, { kind, name } = target;
     if (this.isAtDoor || !['place', 'figure', 'counter'].includes(kind)) { super.click(target); return; }
-    if (kind === 'place' && played && played.hole === name && clock.now - played.at < TWICE) return;
+    if (kind === 'place' && played && played.hole === name && time - played.at < TWICE) return;
     const isLate = !director.idle || board.isBusy;
     director.hush();
     board.finish();
@@ -276,7 +276,7 @@ export class Kalaha extends Game {
   clickPlace(place) {
     if (this.mayPlay(place)) {
       this.playMove(place);
-      this.played = { hole: place, at: this.clock.now };
+      this.played = { hole: place, at: this.time };
       return;
     }
     if (place !== null) this.unseen = null;        // after that, the teacher says nothing about the last move
@@ -288,7 +288,7 @@ export class Kalaha extends Game {
 
   // The keys 1 to 6 are the holes from left to right.
   playByKey(number) {
-    if (this.panel || !this.isGoing) return;
+    if (this.panel || this.isTooLate || !this.isGoing) return;
     this.wake();
     const { player } = this.match.position, holes = HOLES[player];
     const hole = holes[player === CHILD ? number - 1 : holes.length - number];

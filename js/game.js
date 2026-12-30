@@ -34,9 +34,13 @@ const OFTEN = 100, SELDOM = 1000;
 // is wrong with what is beside the page, and it has to think itself.
 const LONGEST = 45000;
 
-// Another click on the same spot within so many ms is the second half of a double click. spot: how many pixels it may
-// be off, besides what a finger may be off.
+const TOO_LATE = 300;          // ms: whoever wants to end a film may press so long after it has come to its end
+
+// Whether two presses are a double click: the second one is on the same spot, within so many ms. spot: how many pixels
+// it may be off, besides what a finger may be off (slack). one, other: { x, y, at }, see press().
 const TWICE = { ms: 500, spot: 4 };
+export const isTwice = (one, other, slack) => other.at - one.at < TWICE.ms
+  && Math.hypot(other.x - one.x, other.y - one.y) <= TWICE.spot + slack;
 
 // What a game needs from the data file: all tables, the animations of its figures with their pictures and sounds,
 // and its other pictures and sounds. kind: { figures, choices, others: [[type, first number, last number]],
@@ -119,7 +123,8 @@ export class Game {
     this.panel = null;           // or a film
     this.interview = null;       // the last one that the teacher has shown. Its frame may still be going away
     this.held = null;            // what is being pressed: { target, on }
-    this.onPanel = null;         // where a panel has been pressed last, and when
+    this.last = null;            // the last press that has counted: { x, y, slack, at, front: what was there }
+    this.filmOver = -Infinity;   // when the last film has come to its end, or was given up
     this.hasBegun = false;       // see begin()
     this.welcoming = false;      // while somebody says hello: then the choices come
     this.leaving = false;        // while somebody says goodbye
@@ -217,6 +222,7 @@ export class Game {
     if (panel) {
       panel.tick(ms);
       if (!panel.isOver) return;
+      this.filmOver = this.time;
       this.closePanel();
     }
     if (this.isAsleep) return;
@@ -449,15 +455,15 @@ export class Game {
   // it goes down, and that it is still there when it goes up. Only figures don't wait for that, see answer().
   // slack: how far off a finger may be, in pixels of the picture. The mouse is exact.
   press(x, y, slack = 0) {
-    const { panel } = this;
+    const { panel, front, isTooLate } = this, one = { x, y, slack, at: this.time };
+    const on = !isTooLate && !this.isSecondHalf(one);
     this.wake();
+    if (on || isTooLate) this.last = { ...one, front: isTooLate ? null : front };
     if (panel) {
-      panel.press(x, y);
-      this.onPanel = { x, y, at: this.clock.now };
+      if (on) panel.press(x, y);
       if (panel.isOver) this.closePanel();
       return;
     }
-    const on = !this.isSecondHalf(x, y, slack);
     this.held = { target: on ? this.targetAt(x, y, slack) : {}, on, slack };
     this.showPressed();
   }
@@ -469,11 +475,23 @@ export class Game {
     this.click(target);
   }
 
-  // Whether that is only the rest of a double click that has closed a panel or a film. It means nothing on the board.
-  isSecondHalf(x, y, slack) {
-    const { onPanel: first, clock } = this;
-    return first !== null && clock.now - first.at < TWICE.ms
-      && Math.hypot(x - first.x, y - first.y) <= TWICE.spot + slack;
+  // Whether somebody who presses now still means the film that has just gone.
+  get isTooLate() { return this.time - this.filmOver < TOO_LATE; }
+
+  // What somebody who presses has before them: a film or a panel, somebody who says hello or goodbye, or the board.
+  get front() {
+    if (this.panel) return this.showsFilm ? 'film' : this.panel;
+    return this.welcoming ? 'hello' : this.leaving ? 'goodbye' : 'board';
+  }
+
+  // Whether that is only the rest of a double click whose first half has brought up something else, such as a panel.
+  // Then it means nothing, and neither does it in a film or an interview. In a panel, every click counts, however fast
+  // they come, and so it does on the board.
+  isSecondHalf(one) {
+    const { last, showsFilm } = this;
+    if (last === null || (!showsFilm && last.front === this.front)) return false;
+    // A finger may be off both times. But where there are other things to press, somebody may mean one of those.
+    return isTwice(last, one, showsFilm ? last.slack + one.slack : one.slack);
   }
 
   move(x, y) {
@@ -569,10 +587,14 @@ export class Game {
   // Keys from 1 to 9.
   playByKey() {}
 
+  // Esc.
+  closeByKey() { if (!this.isTooLate) this.closePanel(); }
+
   // A button of the toolbar.
   use(button) {
     const { match, kind, films } = this, film = kind.films[button];
-    if (films.has(film)) { this.open(new Film(this, film)); return; }
+    // If it can't be shown, the button does what it does without one.
+    if (films.has(film)) { this.open(new Film(this, film, { instead: () => this.use(button) })); return; }
     switch (button) {
       case 'leave':
         if (this.isGoing && match.past.length) { this.open(new Panel(this, kind.save)); break; }
@@ -583,6 +605,7 @@ export class Game {
         break;
       case 'rules':
         if (this.welcoming) this.finish();
+        this.filmOver = -Infinity;                             // whoever comes back from them means the game
         this.showRules();
         break;
       case 'back': this.stepTo(match.past, match.future); break;

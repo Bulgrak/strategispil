@@ -10,7 +10,7 @@ const LIST = ['vib ', 7100, 129];      // the table with their numbers. Only the
 const [FIRST] = INTERVIEWS, LAST = 7100;
 
 const FRAME = [165, -216];             // how far the stone frame is from where its animations have it
-const FILM = [420, 16], NAME = [420, 100];                     // where the film is, and what one sees there before it
+const NAME = [420, 100];               // where one sees something before the film comes
 const READS = 3000;                    // ms that one sees that
 
 // Which of them the player hasn't seen yet. That is the same for all games.
@@ -42,7 +42,7 @@ const filmFor = (number) => (INTERVIEWS.includes(number) ? number : FIRST + Math
 export class Interview {
   // look: { comes, goes: the animations of the frame, names: the first of the pictures that one sees before a film }.
   // There should be a name in these pictures, but they are empty, and those of two games have each other's colours. The
-  // original shows them all the same, in the colours of the game. done(): somebody has seen the film.
+  // original shows them all the same, in the colours of the game. done(): somebody has seen the film, or some of it.
   constructor({ data, clock, sound, films }, { comes, goes, names }, number, done) {
     Object.assign(this, { clock, sound, films, number, done, film: null });
     this.goes = moved(data.animation(goes));
@@ -54,11 +54,12 @@ export class Interview {
   }
 
   get isOver() { return this.film !== null && this.film.isOver; }
+  get isSeen() { return this.film !== null && this.film.isSeen; }
 
   // at: the number of the step that comes now. After the last one comes the film.
   go(at) {
     this.at = at;
-    if (at === this.steps.length) { this.film = new Film(this, filmFor(this.number), FILM); return; }
+    if (at === this.steps.length) { this.film = new Film(this, filmFor(this.number)); return; }
     this.left = this.steps[at].ms;
     this.show(this.steps[at]);
   }
@@ -89,8 +90,8 @@ export class Interview {
   hush() { if (this.film) this.film.hush(); }
 
   leave() {
+    if (this.isSeen) this.done();
     this.film = null;
-    this.done();
     this.goAway(0);
   }
 

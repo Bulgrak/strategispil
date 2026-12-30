@@ -18,6 +18,9 @@ export class Sound {
     this.timer = undefined;
   }
 
+  // Whether the phone has silenced the page, for a call for example.
+  get isInterrupted() { return this.context?.state === 'interrupted'; }
+
   // Browsers only let a page make sounds after a tap or a key, so this has to be called from one. If there is no way to
   // make any, one plays without.
   start() {
@@ -52,7 +55,7 @@ export class Sound {
 
   wake() {
     if (!this.context || this.isPaused) return;
-    // A phone may have silenced the page itself, for a call for example.
+    // After a call, a phone may wait until somebody asks for the sound.
     if (this.isResting || this.context.state !== 'running') this.context.resume().catch(() => {});
     this.isResting = false;
     this.restSoon();

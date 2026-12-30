@@ -41,6 +41,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--dark);
   overflow: auto;
   padding: max(1rem, var(--top)) max(1rem, env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom));
   background: rgb(20 12 6 / 60%);
 }
 
@@ -128,7 +129,8 @@ progress { width: 100%; height: 1rem; accent-color: var(--red); }
 
 #problem, #news { margin: .75rem 0 0; font-weight: 600; }
 #problem { color: #7a0e00; }
-#problem:empty, #news:empty { display: none; }
+/* They only have no height then: some screen readers don't tell what comes into something that wasn't there before. */
+#problem:empty, #news:empty { margin: 0; }
 .small { margin: .75rem 0 0; font-size: .8125rem; text-wrap: balance; }
 #sizes { margin: .75rem 0 0; font-size: .6875rem; }
 

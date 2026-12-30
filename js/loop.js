@@ -33,10 +33,12 @@ export class Loop {
   }
 
   // Something comes from outside, such as a finger: what() lets the game know. That is just now, so the time until now
-  // has to pass before it. One sees in the next frame what has come of it.
+  // has to pass before it. One sees in the next frame what has come of it. But if that time has brought something that
+  // stops everything, such as the rules, it was meant for what one has seen before that.
   touch(what) {
     this.attempt(() => {
       if (this.isOn) this.goOn(performance.now()); else this.start();
+      if (!this.isOn) return;
       what();
       if (this.isOn) this.plan(0);
     });

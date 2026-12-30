@@ -10,6 +10,32 @@ there are only corrections.
 Before 1.0.0, versions had no numbers. Those changes are listed by the day on which they came to the page. "The
 original" is the game of 1996.
 
+## [1.1.1] - 2026-12-30
+
+### Changed
+
+- Who has chosen only `TOUCAN.ELF` is told how to add the films.
+- A film that a scratched CD has damaged isn't taken, and the page says at once that one is missing. It used to be kept,
+  and one only found out in a game.
+
+### Fixed
+
+- A double click on the globe or on "?" shows the film. The second click used to end it at once. And a click just when a
+  film ends no longer means the game behind it.
+- The second half of a double click no longer means what the first one has only just brought up. The original ignores
+  it, too. Before, a double click
+  - on "Fjern cd'ens data" could remove the data and the films before anybody had seen the question,
+  - on "Fortsæt spillet" or "Spil videre" could make a move,
+  - and on a game in the menu, or on the hand in a game, cut off the greeting or the goodbye.
+- After a call or an alarm, a film goes on where it was, with its sound. Before, it could be silent from then on. With a
+  loudspeaker that begins late, it could be silent from the start.
+- An interview that somebody left before it began comes again another time.
+- If a film can't be shown, "?" opens the rules. It could happen that nothing came at all.
+- If something goes wrong while the films are added once more, those that were there stay. And the image of the CD can
+  be chosen together with other files, such as a `.cue`.
+- On a small phone, one sees at once what the page says about the chosen files.
+- If the data of the CD can't be removed, the page says so.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
@@ -123,6 +149,7 @@ The first version with a number. All three games of the CD are there.
 - The page takes the pictures and sounds from a copy of the player's own CD, which has to be chosen once. It can be put
   on the home screen of a phone, and it also works without a connection.
 
+[1.1.1]: https://github.com/Bulgrak/strategispil/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Bulgrak/strategispil/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Bulgrak/strategispil/releases/tag/v1.0.0

@@ -1,8 +1,9 @@
 // The page around the games: takes the player's CD, starts a game, and passes on time, fingers, mouse and keys.
 
-import { NotTheGame, findFilms, findGameData } from './cd.js';
+import { NotTheGame, findFilms, findGameData, largestOf } from './cd.js';
 import { Clock } from './clock.js';
 import { Films } from './films.js';
+import { isTwice } from './game.js';
 import { GameData } from './gamedata.js';
 import { chooseMove as chooseSquare } from './gomoku/computer.js';
 import { Gomoku, hasGomoku, loadGomoku } from './gomoku/game.js';
@@ -14,7 +15,7 @@ import { Memory } from './memory.js';
 import { Menu, loadMenu } from './menu.js';
 import { chooseMove } from './moelle/computer.js';
 import { Moelle, hasMoelle, loadMoelle } from './moelle/game.js';
-import { Screen } from './screen.js';
+import { Screen, slackOf } from './screen.js';
 import { Sound } from './sound.js';
 import { Stage } from './stage.js';
 import { forgetGameData, keepFilms, keepGameData, storedFilms, storedGameData } from './store.js';
@@ -51,6 +52,8 @@ const TEXTS = {
     + 'tilføje dem igen næste gang.',
   films: 'Filmene er på plads. Du kan se dem i spillene med »?« og globussen.',
   someFilms: 'Nogle af filmene er på plads, men der mangler stadig nogle.',
+  noFilms: 'Filmene mangler endnu. Du kan tilføje dem fra cd\'en med »Tilføj filmene«.',
+  notRemoved: 'Ikke alt kunne fjernes fra enheden. Prøv igen.',
   notSaved: 'Dine spil kan ikke gemmes på enheden. Når du lukker siden, er de væk.',
   lost: 'Dit sidste spil kan ikke fortsætte. Du kan begynde et nyt.',
   wrong: 'Der gik noget galt. Prøv igen.',
@@ -87,11 +90,17 @@ function show(state, problem = '') {
   for (const part of document.querySelectorAll('[data-when]')) {
     part.hidden = !part.dataset.when.split(' ').includes(state);
   }
-  element('problem').textContent = problem;
-  element('news').textContent = '';
+  say('news', '');
+  say('problem', problem);
   element('progress').value = 0;
   raise();
   go();
+}
+
+// What is wrong, or what is new. On a small screen, that could be below the edge.
+function say(where, text) {
+  element(where).textContent = text;
+  if (text) element(where).scrollIntoView({ block: 'nearest' });
 }
 
 async function openStored() {
@@ -115,12 +124,14 @@ async function takeFile(file) {
     if (!data.isWhole) throw new NotTheGame('incomplete');
     if (!Object.values(GAMES).every(({ has }) => has(data))) throw new NotTheGame('cd');
     const tell = tellProgress([source, ...films]);
+    chosen.unshift(...films);
     try {
       await keepGameData(source, tell);
       data = await storedGameData(data.piece) || data;       // a phone may not give the file itself any more
     } catch (error) { console.error(error); problem = TEXTS.notKept; }
     problem ||= await keepAll(films, (bytes) => tell(size + bytes));
-    await prepare(data, problem, films);
+    await prepare(data, problem);
+    if (!problem && !page.films.areAllThere) say('news', films.length ? TEXTS.someFilms : TEXTS.noFilms);
   } catch (error) {
     console.error(error);
     show('cd', TEXTS[error instanceof NotTheGame ? error.reason : 'unreadable']);
@@ -134,15 +145,16 @@ async function takeFilms(files) {
   show('copying');
   try {
     const films = await findFilms(files);
+    chosen.unshift(...films);
     problem = await keepAll(films, tellProgress(films));
-    await gatherFilms(films);
+    await gatherFilms();
     isNews = !problem;
   } catch (error) {
     console.error(error);
     problem = error instanceof NotTheGame ? ABOUT_FILMS[error.reason] : TEXTS.unreadable;
   }
   await openStart(problem);
-  if (isNews) element('news').textContent = page.films.areAllThere ? TEXTS.films : TEXTS.someFilms;
+  if (isNews) say('news', page.films.areAllThere ? TEXTS.films : TEXTS.someFilms);
 }
 
 // Shows how many bytes of these files have been copied.
@@ -158,20 +170,21 @@ async function keepAll(films, tell) {
   return '';
 }
 
-// Which films there are now. chosen: those that the player has just chosen. If they couldn't be kept, one can see them
-// all the same, for as long as the page is there.
-async function gatherFilms(chosen = []) {
+// Which films there are now. Those that the player has chosen since the page was opened are for when one can't be kept,
+// or can't be read any more. But a phone may not give them again, so they come after those that are stored.
+const chosen = [];
+async function gatherFilms() {
   let stored = [];
   try { stored = await storedFilms(); } catch (error) { console.error(error); }
-  page.films = new Films([...chosen, ...stored]);
+  page.films = new Films([...stored, ...chosen]);
   page.interviews = new Interviews(page.data, page.films, {
     load: () => memory.load(SEEN), save: (value) => memory.save(SEEN, value),
   });
 }
 
-async function prepare(data, problem, films) {
+async function prepare(data, problem) {
   Object.assign(page, { data, stage: new Stage(data), sound: new Sound(data), loads: {} });
-  await gatherFilms(films);
+  await gatherFilms();
   await openStart(problem);
   // All games, so that nobody has to wait later, or do without them if the device doesn't give the data any more then.
   for (const name of Object.keys(GAMES)) load(name).catch(console.error);
@@ -330,7 +343,7 @@ addEventListener('dragover', (event) => event.preventDefault());
 addEventListener('drop', (event) => {
   event.preventDefault();
   const files = [...event.dataTransfer.files];
-  if (files.length && page.state === 'cd') takeFile(files[0]);
+  if (files.length && page.state === 'cd') takeFile(largestOf(files));
   if (files.length && page.state === 'ready' && !page.films.areAllThere) takeFilms(files).catch(giveUp);
 });
 
@@ -342,8 +355,10 @@ element('remove').addEventListener('click', () => {
 });
 element('sure').addEventListener('close', async ({ target }) => {
   if (target.returnValue !== 'remove') return;
-  await forgetGameData().catch(console.error);
-  location.reload();
+  try {
+    await forgetGameData();
+    location.reload();
+  } catch (error) { console.error(error); showStart(TEXTS.notRemoved); }
 });
 
 // In a frame, the page is a part of another one. It can't be put on the home screen then, or kept for later, and
@@ -428,10 +443,12 @@ for (const [id, open] of [
   });
 }
 
-// The game's time only passes, and one only hears it, while somebody plays: not while the page is hidden, and not while
-// it shows the rules.
+// Whether somebody plays. The rules can come in between at any moment, also while a finger is down.
+const plays = () => page.state === 'playing' && !rules.open;
+
+// The game's time only passes, and one only hears it, while somebody plays, and not while the page is hidden.
 function go() {
-  const goes = page.state === 'playing' && !rules.open && !document.hidden;
+  const goes = plays() && !document.hidden;
   if (goes) loop.start(); else { loop.stop(); keepLight(false); }
   if (goes) page.sound.go(); else page.sound?.pause();
 }
@@ -439,10 +456,11 @@ function go() {
 function draw() {
   const { game, stage } = page;
   if (stage.draw(game.background, game.parts())) screen.show(stage);
-  if (loop.isOn) keepLight(Boolean(game.showsFilm));
+  if (loop.isOn) keepLight(Boolean(game.showsFilm) && !page.sound.isInterrupted);
 }
 
-// A phone switches its screen off when nobody touches it for a while. During a film, it is asked not to do that.
+// A phone switches its screen off when nobody touches it for a while. During a film, it is asked not to do that. But
+// that doesn't go for a film that stands still because of a call.
 let light = null;                      // promises what keeps the screen on, or nothing if the device doesn't want to
 function keepLight(isWanted) {
   if (isWanted === (light !== null)) return;
@@ -476,17 +494,36 @@ document.addEventListener('visibilitychange', () => {
 
 // --- fingers, mouse and keys
 
+// The second half of a double click isn't meant for what the first one has brought up: a game that was behind the start
+// page, for example, or the button for those who are sure that they want to remove everything. lastPress: the last one
+// that has counted, and what was there. What comes up within a game is that game's own affair, see isSecondHalf there.
+let lastPress = null, isRest = false;
+addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const front = document.querySelector('dialog[open]') || (page.state === 'playing' ? page.game : page.state);
+  const press = { x: event.clientX, y: event.clientY, slack: slackOf(event), at: event.timeStamp, front };
+  isRest = lastPress !== null && lastPress.front !== front && isTwice(lastPress, press, lastPress.slack + press.slack);
+  if (!isRest) lastPress = press;
+}, true);
+addEventListener('click', (event) => {
+  if (!isRest || event.detail === 0) return;                 // 0: with a key
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
 let down = null;             // the finger, or the mouse, that is pressing on the picture. Of two, the last one counts
 
-// It is gone, and nobody knows where it was lifted. A game that stands still already gets to know that, too.
+// It is gone, and nobody knows where it was lifted, or the game stands still, perhaps only since the time until now has
+// passed. It gets to know that all the same.
 function letGo() {
-  const wasDown = down !== null, tell = () => { if (wasDown) page.game.cancel(); };
+  const wasDown = down !== null;
   down = null;
-  if (loop.isOn) loop.touch(tell); else loop.attempt(tell);
+  if (loop.isOn) loop.touch(() => {});
+  if (wasDown) loop.attempt(() => page.game.cancel());
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (page.state !== 'playing' || !event.isPrimary || event.button !== 0) return;
+  if (isRest || !plays() || !event.isPrimary || event.button !== 0) return;
   down = event.pointerId;
   canvas.setPointerCapture(down);
   page.sound.go();                   // it may be resting
@@ -494,13 +531,14 @@ canvas.addEventListener('pointerdown', (event) => {
   loop.touch(() => page.game.press(x, y, slack));
 });
 canvas.addEventListener('pointermove', (event) => {
-  if (page.state !== 'playing') return;
+  if (!plays()) return;
   const { x, y } = screen.place(event), isDown = event.pointerId === down;
   if (event.buttons) {
     if (isDown) loop.touch(() => page.game.move(x, y));
     return;
   }
   if (isDown && event.pointerType === 'mouse') letGo();        // its button was let go where the page can't notice that
+  if (!plays()) return;
   loop.touch(() => {
     page.game.hover(x, y);
     canvas.style.cursor = page.game.invites(x, y) ? 'pointer' : 'default';
@@ -508,18 +546,21 @@ canvas.addEventListener('pointermove', (event) => {
 });
 canvas.addEventListener('pointerup', ({ pointerId }) => {
   if (pointerId !== down) return;
-  if (page.state !== 'playing') { letGo(); return; }
-  down = null;
-  page.sound.go();                   // if a phone has silenced the page, for a call for example, it allows this only now
-  loop.touch(() => page.game.release());
+  if (plays()) {
+    page.sound.go();                 // a phone that has silenced the page, for a call for example, allows this only now
+    loop.touch(() => { down = null; page.game.release(); });
+  }
+  if (down !== null) letGo();
 });
 canvas.addEventListener('pointercancel', ({ pointerId }) => { if (pointerId === down) letGo(); });
+// If something else is there by the time a finger is lifted, such as the rules, a browser would press a button there.
+canvas.addEventListener('touchend', (event) => { if (!plays()) event.preventDefault(); });
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
 addEventListener('keydown', ({ key, repeat, ctrlKey, altKey, metaKey }) => {
-  if (page.state !== 'playing' || rules.open || repeat || ctrlKey || altKey || metaKey) return;
+  if (!plays() || repeat || ctrlKey || altKey || metaKey) return;
   if (key >= '1' && key <= '6') loop.touch(() => page.game.playByKey(Number(key)));
-  else if (key === 'Escape') loop.touch(() => page.game.closePanel());
+  else if (key === 'Escape') loop.touch(() => page.game.closeByKey());
 });
 
 // Keeps the page itself on the device, so that it opens without a connection. While somebody works on it, on their
@@ -530,7 +571,7 @@ async function keepPage() {
   // When a new version has taken over, the page shows it at once, unless somebody has touched it since it was opened.
   // Then it is there at the next start.
   let used = false;
-  for (const what of ['pointerdown', 'keydown']) addEventListener(what, () => { used = true; });
+  for (const what of ['pointerdown', 'keydown', 'drop']) addEventListener(what, () => { used = true; });
   const { serviceWorker } = navigator;
   serviceWorker.addEventListener('controllerchange', () => { if (!used) location.reload(); });
   try {

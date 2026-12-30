@@ -1,11 +1,14 @@
 // Reads the films on the CD, which are AVI files. How their pictures and their sound are packed is another matter: see
 // rle.js, cinepak.js and msadpcm.js.
 
+const PACKINGS = ['\x01\0\0\0', 'cvid'], MS_ADPCM = 2;              // the ways of the pictures, and that of the sound
 const LARGEST = 640 * 480;             // pixels. No film has more
+const LONGEST = 600_000;               // ms. No film takes more than three minutes
 
 // Returns { width, height, ms, packing, colors, frames, sound }. ms: how long one sees each picture. packing: how they
 // are packed, '\x01\0\0\0' or 'cvid'. colors: what the numbers in them mean, as RGBA. frames: the packed pictures.
-// sound: { format, rate, block, data }, or null if there is none.
+// sound: { format, rate, block, data }, or null if there is none. If the page can't show such a film, that comes out
+// here.
 export function readAvi(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length), voice = [];
   const film = { width: 0, height: 0, ms: 0, packing: '', colors: null, frames: [], sound: null };
@@ -25,10 +28,17 @@ export function readAvi(bytes) {
     }
   };
   readParts(0, bytes.length);
-  if (!film.frames.length || !film.ms || !film.colors) throw new Error('This is no film');
+  if (!film.frames.some(hasNews) || !film.ms || !film.colors) throw new Error('This is no film');
+  if (film.frames.length * film.ms > LONGEST) throw new Error('A film is damaged');
+  if (!PACKINGS.includes(film.packing) || (film.sound && film.sound.format !== MS_ADPCM)) {
+    throw new Error('This kind of film isn\'t known');
+  }
   if (film.sound) film.sound.data = join(voice);
   return film;
 }
+
+// A picture in which nothing is new has no bytes, or only two that say that it is over.
+export const hasNews = (packed) => packed.length > 2;
 
 function nameAt(bytes, at) { return String.fromCharCode(...bytes.subarray(at, at + 4)); }
 
