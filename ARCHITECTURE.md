@@ -61,8 +61,8 @@ Chrome, but no packages either.
 %%{init: {"flowchart": {"wrappingWidth": 200}}}%%
 flowchart TB
   host["<b>GitHub Pages</b><br/>the files of the page"]
-  cd["<b>The player's CD</b><br/>an image of it, or its files"]
   subgraph device["The player's device"]
+    cd["<b>The player's CD</b><br/>an image of it, or its files"]
     sw["<b>Service worker</b><br/>sw.js"]
     cache[("<b>Cache Storage</b><br/>the page itself")]
     page["<b>The page</b><br/>index.html, js/main.js"]
