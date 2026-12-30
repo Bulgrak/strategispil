@@ -28,9 +28,9 @@ The program is new, but plays like the one from 1996. It never sends the CD's da
    * Android, in Chrome: tap the three dots, then "Install and create shortcut" and "Install". Older versions and other
      browsers may call it "Add to home screen".
 2. Tap "Vælg fil" ("Choose file") and pick an image of your whole CD (`.iso`, `.bin`, `.img` or `.mdf`). The file
-   `TOUCAN.ELF` (49 MB) from the folder `DATA` on the CD is enough, too, but then there are no films. You can bring the
-   file to a phone with iCloud Drive, OneDrive or a cable, for example. On a computer, you can also drag it onto the
-   page. The page only needs it once. From then on, you can also play without a connection.
+   `TOUCAN.ELF` (49 MB) from the folder `DATA` on the CD is enough, too, but then you have to add the films separately,
+   see below. You can bring the file to a phone with iCloud Drive, OneDrive or a cable, for example. On a computer, you
+   can also drag it onto the page. The page only needs it once. From then on, you can also play without a connection.
 3. Tap "Spil" ("Play") and choose a game. After the greeting, you choose the level, whether you play as a beginner or an
    expert, and whether there are one or two players.
 
